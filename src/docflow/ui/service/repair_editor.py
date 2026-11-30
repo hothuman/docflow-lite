@@ -1,5 +1,6 @@
 """Repair editor with explicit saves, immutable payment corrections and versioned documents."""
 from pathlib import Path
+import json
 from uuid import uuid4
 from PySide6.QtCore import QUrl,Qt
 from PySide6.QtGui import QImageReader,QPixmap,QDesktopServices
@@ -7,7 +8,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QBoxLayout,QFormL
 from ...service.validation import ServiceError, money, rub
 from ...service.statuses import STATUSES,APPROVALS
 from ...service.documents import KINDS,generate_document
-from ...service.attachments import add_attachment,attachment_path,remove_attachment,export_file
+from ...service.attachments import add_attachment,attachment_path,remove_attachment,export_file,safe_path
 from .forms import FieldsDialog,fit_dialog,DateField
 from ..flow import ActionBar, FlowLayout
 from ..widgets import section, text
@@ -183,13 +184,26 @@ class RepairEditor:
         else:status_form=form
         self.add_field(status_form,'status','Фактический статус ремонта',[(k,v[0]) for k,v in STATUSES.items()])
         if self.embedded:status_form.parentWidget().hide()
-        for key,label,kind in [('started_at','Начало','date'),('completed_at','Завершение','date'),('issued_at','Дата выдачи','date'),('issued_accessories','Комплектация при выдаче','long'),('handover','Кому передано и на каком основании','long'),('status_note','Причина изменения статуса','text')]:self.add_field(status_form if key=='status_note' else form,key,label,kind)
+        handover_fields = [('issued_at','Дата выдачи','date'),
+                           ('handover','Кому передано и на каком основании','long'),
+                           ('issued_accessories','Комплектация при выдаче','long')]
+        timing_fields = [('started_at','Начало работ','date'),('completed_at','Завершение работ','date')]
+        for key,label,kind in (handover_fields if self.embedded else timing_fields+handover_fields):
+            self.add_field(form,key,label,kind)
+        self.add_field(status_form,'status_note','Причина изменения статуса','text')
         self.grids['history']=Grid([('changed_at','Когда'),('old_status','Было'),('new_status','Стало'),('note','Причина'),('source','Источник')])
         if not self.embedded:form.addRow(self.grids['history'])
         if self.embedded:
             equipment_actions=ActionBar()
             button(equipment_actions,'Перенести комплектацию из приёмки',self.copy_accessories)
             form.addRow(equipment_actions)
+            advanced=QWidget()
+            advanced_fields=QFormLayout(advanced)
+            advanced_fields.setContentsMargins(0,0,0,0)
+            for key,label,kind in timing_fields:
+                self.add_field(advanced_fields,key,label,kind)
+            from .repair_steps import Disclosure
+            form.addRow(Disclosure('Дополнительные даты работ',advanced))
         self.issue_button=button(form,'Выдать оборудование',self.issue)
         if self.embedded:self.issue_button.hide()
         self.tabs.addTab(scroll,'Статус и история')
@@ -262,7 +276,7 @@ class RepairEditor:
             self.identity.setVisible(detailed)
             self.short_identity.setVisible(not detailed)
             self.number_actions.setVisible(detailed)
-            self.finance_strip.setVisible(detailed or self.tabs.is_section('Финансы') or self.tabs.is_section('Работы'))
+            self.finance_strip.setVisible(detailed or self.tabs.is_section('Финансы') or self.tabs.is_section('Работы') or self.tabs.is_section('Сметы'))
             if self.tabs.is_section('Согласование'):
                 self.update_agreement()
             self.compact_status.show()
@@ -347,8 +361,24 @@ class RepairEditor:
         self.tabs.show_section('Документы')
         self.document_wizard.start('handover')
 
-    def handover_has_document(self):
-        return any(row['kind']=='handover' for row in self.snapshot['generated_documents'])
+    def handover_document_status(self):
+        latest=max((row for row in self.snapshot['generated_documents'] if row['kind']=='handover'),
+                   key=lambda row:row['version'],default=None)
+        if latest is None:
+            return 'missing'
+        try:
+            if not safe_path(self.store.root,latest['path']).is_file():
+                return 'unavailable'
+        except (OSError,ServiceError):
+            return 'unavailable'
+        try:
+            revision=json.loads(latest.get('metadata_json') or '{}').get('repair_revision')
+        except (AttributeError,ValueError):
+            revision=None
+        repair=self.snapshot['repair']
+        if revision!=repair['revision'] or not repair.get('issued_at') or not repair.get('handover','').strip():
+            return 'check'
+        return 'present'
 
     def update_handover_readiness(self):
         if not self.embedded or not hasattr(self,'handover_readiness'):
@@ -356,11 +386,14 @@ class RepairEditor:
         snapshot=self.snapshot
         issued=snapshot['repair']['status'] in ('issued','closed') and bool(snapshot['repair'].get('issued_at'))
         balance=snapshot['totals']['balance']
+        document_text={'missing':'Не создан','unavailable':'Сохранённый файл недоступен',
+                       'check':'Есть версия, сверьте данные',
+                       'present':'Есть сохранённая версия'}
         self.handover_readiness.setText('\n'.join((
             'Работы · '+('Записаны' if snapshot['repair_items'] else 'Не записаны'),
             'Сведения · '+('Дата и получатель указаны' if self.fields['issued_at'].text().strip() and
                             self.fields['handover'].toPlainText().strip() else 'Проверьте дату и получателя'),
-            'Акт передачи · '+('Есть сохранённая версия' if self.handover_has_document() else 'Не создан'),
+            'Акт передачи · '+document_text[self.handover_document_status()],
             'Оборудование · '+('Передано' if issued else 'Передача не подтверждена'),
         )))
         self.handover_debt.setText('Расчёты · '+(
@@ -371,14 +404,23 @@ class RepairEditor:
         from datetime import date
         if self.embedded:
             if self.snapshot['repair']['status'] in ('issued','closed','cancelled','historical'):return
+            if self.fields['discount'].text()!=amount(self.snapshot['repair']['discount_cents']):
+                self.tabs.show_section('Финансы')
+                self.show_save_error('Сохраните или отмените изменение скидки. Затем вернитесь к выдаче и проверьте остаток.','discount')
+                return
             balance=self.snapshot['totals']['balance']
             warnings=[]
             if balance is None:
                 warnings.append('Задолженность не установлена.')
             elif balance>0:
                 warnings.append(f'Задолженность {rub(balance)} останется в карточке.')
-            if not self.handover_has_document():
+            document=self.handover_document_status()
+            if document=='missing':
                 warnings.append('Акт передачи ещё не создан.')
+            elif document=='unavailable':
+                warnings.append('Файл акта передачи недоступен.')
+            elif document=='check':
+                warnings.append('Сверьте сохранённый акт с актуальными сведениями о передаче.')
             if not self.fields['handover'].toPlainText().strip():
                 warnings.append('Получатель оборудования не указан.')
             if not confirm(self,'Отметить, что оборудование передано?\n\n'+'\n'.join(warnings)+
@@ -460,10 +502,12 @@ class RepairEditor:
                      for q in self.snapshot['estimates'])
         offer_transfer=approved and not self.snapshot['repair_items']
         self.transfer_menu_action.setEnabled(approved)
-        self.transfer_button.setVisible(offer_transfer)
-        self.add_item_button.setObjectName('' if offer_transfer else 'primary')
-        self.add_item_button.style().unpolish(self.add_item_button)
-        self.add_item_button.style().polish(self.add_item_button)
+        self.transfer_button.setVisible(approved)
+        for control,style in ((self.transfer_button,'primary' if offer_transfer else ''),
+                              (self.add_item_button,'' if offer_transfer else 'primary')):
+            control.setObjectName(style)
+            control.style().unpolish(control)
+            control.style().polish(control)
         self.show_item_detail()
         totals=self.snapshot['totals']
         self.items_totals.setText('Фактическая стоимость '+rub(totals['total'])+'\nРаботы '+rub(totals['work'])+' · Запчасти '+rub(totals['parts'])+

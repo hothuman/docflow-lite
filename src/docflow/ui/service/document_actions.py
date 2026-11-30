@@ -325,6 +325,7 @@ class ServiceDocumentWizard(QWidget):
             self._kind_chosen = False
         if self._kind_chosen or self.pages.currentIndex()!=0 or self.doc_kind.currentData()==kind:
             return
+        self.template_path.clear()
         with QSignalBlocker(self.doc_kind):
             self.doc_kind.setCurrentIndex(self.doc_kind.findData(kind))
         self.prepared = None
@@ -336,6 +337,7 @@ class ServiceDocumentWizard(QWidget):
 
     def _type_changed(self):
         self._mark_kind_chosen()
+        self.template_path.clear()
         self.estimate_id = None
         self.prepared = None
         self._refresh_check()
@@ -351,6 +353,9 @@ class ServiceDocumentWizard(QWidget):
         self.check_handover_warning.setText(warning)
         self.check_handover_warning.setAccessibleName(warning)
         self.check_handover_warning.setVisible(bool(warning))
+        title='Создать черновик DOCX' if warning else 'Создать DOCX'
+        self.generate_button.setText(title)
+        self.generate_button.setAccessibleName(title)
 
     def _refresh_check(self, *_):
         kind = self.doc_kind.currentData()

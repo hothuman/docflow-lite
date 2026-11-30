@@ -65,7 +65,7 @@ class EstimateTransferPage(QWidget):
                     description = (f"{ITEM_KINDS[line['kind']]} · {line['name']} — "
                                    f"{line['quantity']} {line['unit']} × {rub(line['price_cents'])} = {rub(line['total_cents'])}")
                     item = QListWidgetItem(description)
-                    item.setToolTip(description + ('\\n'+line['description'] if line['description'] else ''))
+                    item.setToolTip(description + ('\n'+line['description'] if line['description'] else ''))
                     item.setData(Qt.ItemDataRole.UserRole, line['id'])
                     item.setCheckState(Qt.CheckState.Unchecked)
                     self.lines.addItem(item)
@@ -100,7 +100,7 @@ class EstimateTransferPage(QWidget):
         if not ids or not self.preview:
             return
         if not confirm(self,'Записать отмеченное как фактические позиции? '+self.total.text()+
-                       '\\nПроверьте список. Запись изменит сумму ремонта.', 'Записать позиции', cancel='Вернуться'):
+                       '\nПроверьте список. Запись изменит сумму ремонта.', 'Записать позиции', cancel='Вернуться'):
             return
         editor=self.editor
         version=self.versions.currentData()

@@ -105,6 +105,13 @@ def test_owner_ui_transfer_handover_and_three_document_steps(journal,monkeypatch
     editor.copy_accessories()
     assert 'шланг' in editor.fields['issued_accessories'].toPlainText()
     editor.fields['handover'].setPlainText('Учебный получатель')
+    editor.fields['discount'].setText('1200')
+    editor.next_button.click()
+    assert editor.tabs.is_section('Финансы')
+    assert 'изменение скидки' in editor.save_error.text()
+    assert store.snapshot(key)['totals']['balance']==120000
+    editor.fields['discount'].setText('0.00')
+    editor.tabs.show_section('Статус и история')
     monkeypatch.setattr('docflow.ui.service.repair_editor.confirm',lambda parent,note,*a,**k:decisions.append(note) and False)
     editor.next_button.click()
     assert '1 200,00' in decisions[-1] and 'Акт передачи ещё не создан' in decisions[-1]
@@ -126,5 +133,11 @@ def test_owner_ui_transfer_handover_and_three_document_steps(journal,monkeypatch
     wizard.create()
     idle(app,workspace)
     assert wizard.pages.currentIndex()==2 and 'Версия 1' in wizard.result_info.text()
+    saved=wizard._last_document
+    wizard.template_path.setText(str(saved))
+    wizard.start('completion')
+    assert not wizard.template_path.text()
+    saved.rename(saved.with_suffix('.saved'))
     wizard.back_to_repair()
     assert editor.tabs.is_section('Статус и история')
+    assert editor.handover_document_status()=='unavailable'
