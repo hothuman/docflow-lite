@@ -425,7 +425,7 @@
   "tests/service/test_history_finance_evidence.py": "2fe4fb851905aa5062a4f6a7ea5e7ae61a2a0dfe1b618439ab8437315b923003",
   "tests/service/test_history_import.py": "14955780993c9c911ffc1fd7e4121ef4ca75c9c7bead21a1a0678432e0440ad5",
   "tests/service/test_legacy_review.py": "a7505c876abaf478372e66afd19032a9d5dbf8c083f1eea934c367e520e6a010",
-  "tests/service/test_owner_ux_rc3.py": "41e4716cb2deb8356ace18e3caca4697211f154a9334351830fb52c6b491582a",
+  "tests/service/test_owner_ux_rc3.py": "52d84253c36eee7f38e1175f764069e07ff94de7955867bbf15a95e3bf2a0366",
   "tests/service/test_post_stage8_review.py": "64de8b050b8009f588c8f52ce09130e8fe2bd76f0fee8cfa89ff09c080f862cf",
   "tests/service/test_project_loading.py": "7663504ee924024490a1268dc6bd36e1b93e0d6b7c1e5f8d11d04bae80d803f6",
   "tests/service/test_rc17_estimates_workspace.py": "f8cdb5b7eb7f19ba62e632bb0a8df8a00c0c191935ae76b35cbabc36a5b7167a",

@@ -81,67 +81,71 @@ def test_owner_ui_transfer_handover_and_three_document_steps(journal,monkeypatch
     workspace.open_repair(key,'Согласование')
     idle(app,workspace)
     editor=workspace.current_page
-    assert 'Согласована' in editor.agreement_metrics[1].text()
-    assert '№1' in editor.agreement_version.text()
-    editor.tabs.show_section('Работы')
-    editor.transfer_button.click()
-    idle(app,workspace)
-    page=workspace.current_page
-    assert not page.apply.isEnabled()
-    page.lines.item(0).setCheckState(Qt.CheckState.Checked)
-    assert '500,00' in page.total.text()
-    decisions=[]
-    monkeypatch.setattr('docflow.ui.service.estimate_transfer.confirm',lambda *a,**k:False)
-    page.apply_selection()
-    assert store.snapshot(key)['totals']['total']==0
-    page.mark_all(True)
-    monkeypatch.setattr('docflow.ui.service.estimate_transfer.confirm',lambda *a,**k:True)
-    page.apply_selection()
-    idle(app,workspace)
-    store.add_payment(key,'2000')
-    editor.install(store.snapshot(key))
-    editor.tabs.show_section('Статус и история')
-    editor.fields['accessories'].setPlainText('Аппарат, шланг, пистолет')
-    editor.copy_accessories()
-    assert 'шланг' in editor.fields['issued_accessories'].toPlainText()
-    editor.fields['handover'].setPlainText('Учебный получатель')
-    editor.fields['discount'].setText('1200')
-    editor.next_button.click()
-    assert editor.tabs.is_section('Финансы')
-    assert 'изменение скидки' in editor.save_error.text()
-    assert store.snapshot(key)['totals']['balance']==120000
-    editor.fields['discount'].setText('0.00')
-    editor.tabs.show_section('Статус и история')
-    monkeypatch.setattr('docflow.ui.service.repair_editor.confirm',lambda parent,note,*a,**k:decisions.append(note) and False)
-    editor.next_button.click()
-    assert '1 200,00' in decisions[-1] and 'Акт передачи ещё не создан' in decisions[-1]
-    assert store.snapshot(key)['repair']['status']=='accepted'
-    monkeypatch.setattr('docflow.ui.service.repair_editor.confirm',lambda *a,**k:True)
-    editor.next_button.click()
-    idle(app,workspace)
-    assert store.snapshot(key)['repair']['status']=='issued'
-    assert store.snapshot(key)['totals']['balance']==120000
-    editor.handover_document_button.click()
-    wizard=editor.document_wizard
-    assert wizard.doc_kind.currentData()=='handover' and 'из 3' in wizard.step.text()
-    wizard.check_document(render=True)
-    idle(app,workspace)
-    assert wizard.prepared and wizard.pages.currentIndex()==1
-    assert not workspace.store.documents()
-    wizard.zoom(1)
-    assert wizard.zoom_steps==1
-    wizard.create()
-    idle(app,workspace)
-    assert wizard.pages.currentIndex()==2 and 'Версия 1' in wizard.result_info.text()
-    saved=wizard._last_document
-    wizard.template_path.setText(str(saved))
-    wizard.start('completion')
-    assert not wizard.template_path.text()
-    assert editor.handover_document_status()=='present'
-    editor.fields['handover'].setPlainText('Другой учебный получатель')
-    assert editor.handover_document_status()=='check'
-    editor.fields['handover'].setPlainText('Учебный получатель')
-    saved.rename(saved.with_suffix('.saved'))
-    wizard.back_to_repair()
-    assert editor.tabs.is_section('Статус и история')
-    assert editor.handover_document_status()=='unavailable'
+    try:
+        assert 'Согласована' in editor.agreement_metrics[1].text()
+        assert '№1' in editor.agreement_version.text()
+        editor.tabs.show_section('Работы')
+        editor.transfer_button.click()
+        idle(app,workspace)
+        page=workspace.current_page
+        assert not page.apply.isEnabled()
+        page.lines.item(0).setCheckState(Qt.CheckState.Checked)
+        assert '500,00' in page.total.text()
+        decisions=[]
+        monkeypatch.setattr('docflow.ui.service.estimate_transfer.confirm',lambda *a,**k:False)
+        page.apply_selection()
+        assert store.snapshot(key)['totals']['total']==0
+        page.mark_all(True)
+        monkeypatch.setattr('docflow.ui.service.estimate_transfer.confirm',lambda *a,**k:True)
+        page.apply_selection()
+        idle(app,workspace)
+        store.add_payment(key,'2000')
+        editor.install(store.snapshot(key))
+        editor.tabs.show_section('Статус и история')
+        editor.fields['accessories'].setPlainText('Аппарат, шланг, пистолет')
+        editor.copy_accessories()
+        assert 'шланг' in editor.fields['issued_accessories'].toPlainText()
+        editor.fields['handover'].setPlainText('Учебный получатель')
+        editor.fields['discount'].setText('1200')
+        editor.next_button.click()
+        assert editor.tabs.is_section('Финансы')
+        assert 'изменение скидки' in editor.save_error.text()
+        assert store.snapshot(key)['totals']['balance']==120000
+        editor.fields['discount'].setText('0.00')
+        editor.tabs.show_section('Статус и история')
+        monkeypatch.setattr('docflow.ui.service.repair_editor.confirm',lambda parent,note,*a,**k:decisions.append(note) and False)
+        editor.next_button.click()
+        assert '1 200,00' in decisions[-1] and 'Акт передачи ещё не создан' in decisions[-1]
+        assert store.snapshot(key)['repair']['status']=='accepted'
+        monkeypatch.setattr('docflow.ui.service.repair_editor.confirm',lambda *a,**k:True)
+        editor.next_button.click()
+        idle(app,workspace)
+        assert store.snapshot(key)['repair']['status']=='issued'
+        assert store.snapshot(key)['totals']['balance']==120000
+        editor.handover_document_button.click()
+        wizard=editor.document_wizard
+        assert wizard.doc_kind.currentData()=='handover' and 'из 3' in wizard.step.text()
+        wizard.check_document(render=True)
+        idle(app,workspace)
+        assert wizard.prepared and wizard.pages.currentIndex()==1
+        assert not workspace.store.documents()
+        wizard.zoom(1)
+        assert wizard.zoom_steps==1
+        wizard.create()
+        idle(app,workspace)
+        assert wizard.pages.currentIndex()==2 and 'Версия 1' in wizard.result_info.text()
+        saved=wizard._last_document
+        wizard.template_path.setText(str(saved))
+        wizard.start('completion')
+        assert not wizard.template_path.text()
+        assert editor.handover_document_status()=='present'
+        editor.fields['handover'].setPlainText('Другой учебный получатель')
+        assert editor.handover_document_status()=='check'
+        editor.fields['handover'].setPlainText('Учебный получатель')
+        saved.rename(saved.with_suffix('.saved'))
+        wizard.back_to_repair()
+        assert editor.tabs.is_section('Статус и история')
+        assert editor.handover_document_status()=='unavailable'
+    finally:
+        # Leave the synthetic editor clean so the fixture can close it offscreen.
+        editor.install(store.snapshot(key))
