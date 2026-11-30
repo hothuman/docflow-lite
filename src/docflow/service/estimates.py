@@ -183,6 +183,58 @@ def record_event(store, estimate_id, action, actor, comment):
         return cursor.lastrowid
 
 
+def _transfer_lines(connection, repair_id, estimate_id):
+    estimate = get_estimate(connection, estimate_id)
+    if estimate['repair_id'] != repair_id or estimate['state'] != 'approved':
+        raise ServiceError('Выберите согласованную версию этого ремонта')
+    if estimate['kind'] != 'preliminary':
+        raise ServiceError('Окончательная смета уже отражает фактические позиции ремонта')
+    copied = {row[0] for row in connection.execute(
+        "SELECT detail FROM operations WHERE entity='estimate_transfer' AND entity_id=? AND action='copy'",
+        (repair_id,))}
+    lines = estimate['payload']['lines']
+    counts = {line['id'] for line in lines}
+    if len(counts) != len(lines):
+        raise ServiceError('У версии есть повторяющиеся идентификаторы позиций. Создайте новую версию.')
+    return estimate, [line for line in lines if line['id'] not in copied and line.get('price_known', True)]
+
+
+def preview_estimate_transfer(store, repair_id, estimate_id):
+    with store.db.connection() as connection:
+        estimate, lines = _transfer_lines(connection, repair_id, estimate_id)
+        repair = store.require(connection, 'repair_orders', repair_id)
+        return {'lines': lines, 'revision': repair['revision'],
+                'unavailable': len(estimate['payload']['lines']) - len(lines)}
+
+
+def transfer_estimate_items(store, repair_id, estimate_id, line_ids, expected_revision):
+    """Copy confirmed actual positions and log their provenance in one transaction."""
+    if not line_ids or len(line_ids) != len(set(line_ids)):
+        raise ServiceError('Выберите одну или несколько позиций без повторов')
+    with store.lock, store.db.connection(True) as c:
+        repair = store.require(c, 'repair_orders', repair_id)
+        if repair['revision'] != expected_revision:
+            raise ServiceError('Карточка изменилась. Откройте перенос заново и сверьте позиции.')
+        estimate, available = _transfer_lines(c, repair_id, estimate_id)
+        chosen = set(line_ids)
+        lines = [line for line in available if line['id'] in chosen]
+        if len(lines) != len(chosen):
+            raise ServiceError('Часть позиций уже перенесена или требует уточнения цены. Откройте перенос заново.')
+        position = c.execute('SELECT COALESCE(MAX(position),-1)+1 FROM repair_items WHERE repair_id=?',
+                             (repair_id,)).fetchone()[0]
+        for offset, line in enumerate(lines):
+            key = uuid4().hex
+            c.execute("""INSERT INTO repair_items(id,repair_id,kind,name,description,quantity,unit,
+              price_cents,total_cents,position,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                      (key, repair_id, line['kind'], line['name'], line['description'], line['quantity'],
+                       line['unit'], line['price_cents'], line['total_cents'], position + offset, line['notes']))
+            store.audit(c, 'estimate_transfer', repair_id, 'copy', line['id'])
+            store.audit(c, 'item', key, 'from_estimate', canonical({'estimate_id': estimate['id'], 'line_id': line['id']}))
+        store._check_items(c, repair_id)
+        store._touch(c, repair_id)
+    return len(lines)
+
+
 def csv_text(value):
     value = str(value)
     return "'"+value if value.lstrip().startswith(('=', '+', '-', '@')) else value

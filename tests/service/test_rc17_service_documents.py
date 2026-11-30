@@ -43,7 +43,7 @@ def test_preparing_a_stock_act_changes_no_project_files_and_commits_exact_bytes(
     saved = save_prepared_document(store, preview)
     row, = store.documents()
     meta = json.loads(row['metadata_json'])
-    source = store.root / 'templates/default-v8/completion.docx'
+    source = store.root / 'templates/default-v9/completion.docx'
     assert saved.read_bytes() == preview.rendered
     assert hashlib.sha256(source.read_bytes()).hexdigest() == meta['template_sha256']
     assert row['sha256'] == hashlib.sha256(preview.rendered).hexdigest()
@@ -103,7 +103,7 @@ def test_embedded_wizard_preview_commit_and_backup_restore(workshop, tmp_path, m
         assert not wizard.preview_button.isEnabled()
 
         wizard.start('completion')
-        click(wizard, 'Проверить данные')
+        wizard.check_document()
         assert 'нейтральная форма' in wizard.profile_banner.text()
         release_preview = Event()
 
@@ -113,7 +113,7 @@ def test_embedded_wizard_preview_commit_and_backup_restore(workshop, tmp_path, m
 
         with monkeypatch.context() as patch:
             patch.setattr('docflow.ui.service.document_actions.prepare_document', delayed)
-            click(wizard, 'Текстовый предпросмотр')
+            click(wizard, 'Обновить предпросмотр')
             try:
                 assert workspace.operation_cancel.isVisible()
                 workspace.operation_cancel.click()
@@ -125,9 +125,9 @@ def test_embedded_wizard_preview_commit_and_backup_restore(workshop, tmp_path, m
         assert 'отменён' in wizard.document_status.text()
         assert not workspace.store.documents()
 
-        click(wizard, 'Текстовый предпросмотр')
+        click(wizard, 'Обновить предпросмотр')
         idle(app, workspace)
-        assert wizard.pages.currentIndex() == 2
+        assert wizard.pages.currentIndex() == 1
         for expected in ('Диагностика', 'Уплотнение', '1 850,00', '850,00'):
             assert expected in wizard.preview_text.toPlainText()
         assert not workspace.store.documents()
@@ -137,10 +137,9 @@ def test_embedded_wizard_preview_commit_and_backup_restore(workshop, tmp_path, m
         idle(app, workspace)
         assert len(opened) == 1 and opened[0].read_bytes() == prepared
         opened[0].write_bytes(b'synthetic modification in external viewer')
-        click(wizard, 'Продолжить к созданию')
         click(wizard, 'Создать DOCX')
         idle(app, workspace)
-        assert wizard.pages.currentIndex() == 4
+        assert wizard.pages.currentIndex() == 2
         assert wizard.result_name.text() == 'Акт выполненных работ'
         assert 'Версия 1' in wizard.result_info.text()
         saved = wizard._last_document

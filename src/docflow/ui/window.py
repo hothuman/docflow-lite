@@ -130,7 +130,7 @@ class MainWindow(QMainWindow):
             button.clicked.connect(lambda checked=False,i=index:self.navigate(i))
             nav.addWidget(button);self.nav_buttons.append(button)
         self.service_nav=[]
-        for i,(label,kind) in enumerate(zip(('Обзор','Оборудование','Ремонты','Клиенты','Финансы','Документы','Сметы','Настройки'),('check','tool','history','people','money','document','document','gear'))):
+        for i,(label,kind) in enumerate(zip(('Обзор','Оборудование','Ремонты','Клиенты','Финансы','Журнал актов','Сметы','Настройки'),('check','tool','history','people','money','document','document','gear'))):
             button=QPushButton(label);button.setObjectName('nav');button.setCheckable(True);button.setIcon(icon(kind));button.setToolTip(label);button.setAccessibleName(label if i!=5 else 'Документы мастерской')
             button.clicked.connect(lambda checked=False,index=i:self._navigate_service(index))
             button.hide();self.service_nav.append(button)
@@ -270,24 +270,24 @@ class MainWindow(QMainWindow):
         layout.addLayout(self.check_columns)
 
         box, body = section('Поля Word и столбцы таблицы')
-        self.check_columns.addWidget(box, 3)
+        self.check_columns.addWidget(box, 4)
         self.config_message = text('Выберите столбец для каждого поля.', 'muted')
         body.addWidget(self.config_message)
         self.preview_jump = self.button('К текстовому примеру', self._focus_preview, 'document')
         body.addWidget(self.preview_jump, alignment=Qt.AlignmentFlag.AlignLeft)
         self.mapping_table = QTableWidget(0, 4)
-        self.mapping_table.setMinimumHeight(230)
+        self.mapping_table.setMinimumHeight(272)
         self.mapping_table.setObjectName('coreFieldMapping')
         self.mapping_table.setAccessibleName('Связи переменных со столбцами таблицы')
         self.mapping_table.setAlternatingRowColors(True)
         self.mapping_table.setShowGrid(False)
         self.mapping_table.setHorizontalHeaderLabels(['Поле Word', 'Столбец таблицы', 'Правило', 'Обязательное'])
         header = self.mapping_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for col in (2, 3):
-            header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
-        header.setMinimumSectionSize(94)
+        header.setMinimumSectionSize(62)
+        for column, width in ((0, 158), (2, 110), (3, 112)):
+            header.resizeSection(column, width)
         self.mapping_table.verticalHeader().hide()
         body.addWidget(self.mapping_table, 1)
         self.mapping_feedback = text('', 'muted')
@@ -440,7 +440,7 @@ class MainWindow(QMainWindow):
         for i,b in enumerate(self.service_nav):b.setChecked(i==index)
         if self.pages.currentIndex()==5:
             titles=self.service_workspace.pages.titles
-            section=('Обзор мастерской','Оборудование','Журнал ремонтов','Клиенты','Финансы','Документы','Сметы','Настройки мастерской')[index]
+            section=('Обзор мастерской','Оборудование','Журнал ремонтов','Клиенты','Финансы','Журнал актов','Сметы','Настройки мастерской')[index]
             project_start = index == 0 and self.service_workspace.store is None and not titles
             self.title.setText(titles[-1] if titles else 'Откройте проект мастерской' if project_start else section)
             self.subtitle.setText('' if titles else self._service_subtitle(index))

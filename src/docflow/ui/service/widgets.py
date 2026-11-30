@@ -105,7 +105,8 @@ def button(layout,title,fn,primary=False,danger=False):
  b=QPushButton(title);b.setAccessibleName(title)
  from ..widgets import icon
  kinds={'Новый ремонт':'plus','Сформировать акт':'document','Сохранить ремонт':'check','Открыть для печати':'document','История аппарата':'history','Фото / файлы':'folder','Смета':'money','Выдать':'check','Найти оборудование / ремонт':'search','Продолжить работу':'history','Документы':'document'}
- if title in kinds:b.setIcon(icon(kinds[title],color='#12241A' if primary else '#A7BDB5'))
+ from ..theme import COLORS
+ if title in kinds:b.setIcon(icon(kinds[title],color=COLORS['accentText' if primary else 'muted']))
  if primary:b.setObjectName('primary')
  if danger:b.setObjectName('danger')
  b.clicked.connect(fn);layout.addWidget(b);return b

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy, QTableView, QTextBrow
 from .theme import COLORS
 
 
-def icon(kind='document', color='#A7BDB5', size=24):
+def icon(kind='document', color=COLORS['muted'], size=24):
     """Small original line icons; painted at 2x for fractional Windows scaling."""
     image = QPixmap(size*2, size*2); image.fill(Qt.GlobalColor.transparent)
     p = QPainter(image); p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -13,6 +13,9 @@ def icon(kind='document', color='#A7BDB5', size=24):
     if kind in ('document', 'templates'):
         p.drawRoundedRect(6, 3, 12, 18, 2, 2)
         for y in (9, 13, 17): p.drawLine(9,y,15,y)
+    elif kind == 'calendar':
+        p.drawRoundedRect(4,5,16,16,2,2);p.drawLine(4,10,20,10)
+        p.drawLine(8,3,8,8);p.drawLine(16,3,16,8)
     elif kind == 'folder':
         p.drawRoundedRect(3,7,19,14,2,2); p.drawLine(4,7,4,4);p.drawLine(4,4,11,4);p.drawLine(11,4,14,7)
     elif kind == 'check':

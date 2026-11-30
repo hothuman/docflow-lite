@@ -45,13 +45,14 @@ class RepairEditor:
         self.short_identity.hide()
 
         self.repair_number=QLineEdit();self.repair_number.setReadOnly(True);self.repair_number.setAccessibleName('№ ремонта');self.repair_number.setMaximumWidth(160);self.repair_number.hide()
-        button(number_bar,'Документы',lambda:self.tabs.show_section('Документы'))
+        if not self.embedded:button(number_bar,'Документы',lambda:self.tabs.show_section('Документы'))
         if not self.embedded:
             button(number_bar,'Фото / файлы',lambda:self.tabs.show_section('Вложения'))
         if not self.embedded:button(number_bar,'Оплаты',lambda:self.tabs.show_section('Финансы'))
         button(number_bar,'История аппарата',self.equipment_history)
         more=QPushButton('Дополнительно');menu=QMenu(more);menu.addAction('Изменить № ремонта',lambda:self.with_saved(self.change_number));menu.addAction('Первоисточник',self.show_source);more.setMenu(menu);number_bar.addWidget(more)
         if self.embedded:
+            menu.addAction('Документы ремонта',lambda:self.tabs.show_section('Документы'))
             menu.addAction('Финансы и оплаты',lambda:self.tabs.show_section('Финансы'))
             menu.addAction('История статусов',self.show_status_history)
             self.show_checklist=menu.addAction('Что уже заполнено')
@@ -60,9 +61,8 @@ class RepairEditor:
         self.summary=QLabel();self.summary.setWordWrap(True);self.summary.setObjectName('muted');passport_layout.insertWidget(2,self.summary);self.overview_layout.addWidget(passport)
         self.finance_strip=QWidget()
         self.finance_strip.setObjectName('repairFinance')
-        finance=QHBoxLayout(self.finance_strip)
-        finance.setContentsMargins(0,0,0,0)
-        finance.setSpacing(16)
+        finance=FlowLayout()
+        self.finance_strip.setLayout(finance)
         self.finance_values={}
         self.finance_titles={'total':'Стоимость','paid':'Оплачено','balance':'Остаток'}
         for key,title in self.finance_titles.items():
@@ -73,12 +73,11 @@ class RepairEditor:
             finance.addWidget(value)
             value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             self.finance_values[key]=value
-        finance.addStretch(1)
         passport_layout.addWidget(self.finance_strip)
         self.state_frame=QFrame();self.state_frame.setObjectName('serviceRepairHint' if self.embedded else 'repairState');state_layout=QVBoxLayout(self.state_frame);state_layout.setContentsMargins(12,4,12,4)
         self.status_value=text('','section');self.status_value.setObjectName('repairStatus');state_layout.addWidget(self.status_value)
         if self.embedded:self.status_value.hide()
-        self.state_hint=text('','muted');self.state_hint.setAccessibleName('Что сделать дальше');state_layout.addWidget(self.state_hint)
+        self.state_hint=text('','repairNext');self.state_hint.setAccessibleName('Что сделать дальше');state_layout.addWidget(self.state_hint)
         status_actions=FlowLayout();state_layout.addLayout(status_actions)
         self.status_action=button(number_bar if self.embedded else status_actions,'Изменить статус',self.open_status)
         self.overview_layout.addWidget(self.state_frame)
@@ -101,7 +100,29 @@ class RepairEditor:
             if title=='Дефектовка':
                 self.source_works=QPlainTextEdit();self.source_works.setReadOnly(True);self.source_works.setMaximumHeight(110);self.source_works.setMaximumWidth(760);self.source_works.setAccessibleName('Работы из источника')
                 form.addRow('Работы из источника',self.source_works);self._source_works_form=form
-        if self.embedded:self.build_items_page()
+        if self.embedded:
+            metric_panel, metrics = section(role='serviceContext')
+            row = FlowLayout();metrics.addLayout(row)
+            self.agreement_metrics = []
+            for title in ('Сумма сметы', 'Ответ по версии', 'Следующий шаг'):
+                tile, body = section(role='coreCount')
+                body.addWidget(text(title, 'coreCountCaption'))
+                value = text('—', 'coreSectionTitle')
+                value.setAccessibleName(title)
+                body.addWidget(value)
+                self.agreement_metrics.append(value)
+                row.addWidget(tile)
+            body = agreement_page.widget().layout()
+            body.insertWidget(0, metric_panel)
+            body.insertWidget(1, text('Общий ответ по ремонту', 'section'))
+            body.insertWidget(2, text('Эта запись хранится в карточке ремонта. Ответ по конкретной смете внесите в историю её версии.', 'muted'))
+            self.agreement_version = text('', 'coreMeta')
+            controls = ActionBar()
+            self.record_version_response = button(controls, 'Записать ответ по версии', self.record_quote_response, primary=True)
+            button(controls, 'Назад к составу сметы', lambda:self.tabs.show_section('Сметы'))
+            body.insertWidget(body.count()-1,self.agreement_version)
+            body.insertWidget(body.count()-1,controls)
+            self.build_items_page()
         else:
             for group,title in [('work','Работы'),('part','Запчасти'),('delivery','Доставка'),('other','Прочие расходы')]:
                 p=QWidget();layout=QVBoxLayout(p);bar=FlowLayout();layout.addLayout(bar)
@@ -124,7 +145,7 @@ class RepairEditor:
             button(bar,'Учесть оплату / возврат',lambda:self.with_saved(self.payment))
             button(bar,'Исправить запись',lambda:self.with_saved(self.void_payment))
             button(bar,'Сверить полноту истории',lambda:self.with_saved(self.financial_evidence))
-        self.grids['payments']=Grid([('occurred_at','Дата'),('kind','Вид'),('amount','Сумма'),('method','Способ'),('voided','Состояние'),('void_reason','Причина'),('comment','Комментарий')],settings_key='repair/payments' if self.embedded else None);layout.addWidget(self.grids['payments'])
+        self.grids['payments']=Grid([('occurred_at','Дата'),('kind','Вид'),('amount','Сумма'),('method','Способ'),('voided','Состояние'),('void_reason','Причина'),('comment','Комментарий')],settings_key='repair/payments' if self.embedded else None,stretch_column='comment');layout.addWidget(self.grids['payments'])
         if self.embedded:
             self.grids['payments'].setObjectName('serviceLedger')
             self.grids['payments'].setShowGrid(False)
@@ -134,13 +155,28 @@ class RepairEditor:
         self.estimates=EstimatesPanel(self);self.tabs.addTab(self.estimates,'Сметы')
         if self.embedded:self.tabs.addTab(agreement_page,'Согласование')
         p=QWidget();layout=QVBoxLayout(p);bar=FlowLayout();layout.addLayout(bar)
-        button(bar,'Прикрепить',lambda:self.with_saved(self.add_file));button(bar,'Открыть',self.open_attachment);button(bar,'Просмотр фото',self.preview_image);button(bar,'Удалить',self.delete_attachment,danger=True)
-        self.grids['attachments']=Grid([('name','Имя'),('kind','Тип'),('size','Байт'),('comment','Подпись')]);layout.addWidget(self.grids['attachments']);self.image=QLabel('PNG / JPEG · MP4 · безопасный DOCX');self.image.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.image);self.tabs.addTab(p,'Вложения')
+        button(bar,'Прикрепить файл',lambda:self.with_saved(self.add_file),primary=self.embedded)
+        self.open_file_button=button(bar,'Открыть файл',self.open_attachment)
+        self.preview_file_button=button(bar,'Предпросмотр фото',self.preview_image)
+        self.remove_file_button=button(bar,'Удалить вложение',self.delete_attachment,danger=True)
+        self.attachment_hint=text('', 'muted')
+        layout.addWidget(self.attachment_hint)
+        self.grids['attachments']=Grid([('name','Имя файла'),('kind','Тип'),('size','Байт'),('comment','Подпись')],stretch_column='name')
+        layout.addWidget(self.grids['attachments'])
+        self.image=QLabel();self.image.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.image)
+        self.grids['attachments'].selectionModel().currentRowChanged.connect(self.update_attachment_actions)
+        self.tabs.addTab(p,'Вложения')
         if not self.embedded:self.build_documents_page()
         scroll=QScrollArea();scroll.setWidgetResizable(True);p=QWidget();form=QFormLayout(p);form.setFormAlignment(Qt.AlignmentFlag.AlignTop);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows);scroll.setWidget(p)
         if self.embedded:
-            self.handover_readiness=text('','section');form.addRow(self.handover_readiness)
-            form.addRow(text('Укажите дату и получателя. Для акта передачи нажмите «Документы» внизу.','muted'))
+            self.handover_readiness=text('','repairReadiness')
+            form.addRow(text('Готовность к выдаче','coreSectionTitle'))
+            form.addRow(self.handover_readiness)
+            self.handover_debt=text('','documentWarning')
+            form.addRow(self.handover_debt)
+            act=ActionBar()
+            self.handover_document_button=button(act,'Подготовить акт передачи',self.prepare_handover_document)
+            form.addRow(act)
             status_form=QFormLayout(QWidget(self))
         else:status_form=form
         self.add_field(status_form,'status','Фактический статус ремонта',[(k,v[0]) for k,v in STATUSES.items()])
@@ -148,7 +184,13 @@ class RepairEditor:
         for key,label,kind in [('started_at','Начало','date'),('completed_at','Завершение','date'),('issued_at','Дата выдачи','date'),('issued_accessories','Комплектация при выдаче','long'),('handover','Кому передано и на каком основании','long'),('status_note','Причина изменения статуса','text')]:self.add_field(status_form if key=='status_note' else form,key,label,kind)
         self.grids['history']=Grid([('changed_at','Когда'),('old_status','Было'),('new_status','Стало'),('note','Причина'),('source','Источник')])
         if not self.embedded:form.addRow(self.grids['history'])
-        self.issue_button=button(form,'Отметить, что оборудование передано' if self.embedded else 'Выдать оборудование',self.issue);self.tabs.addTab(scroll,'Статус и история')
+        if self.embedded:
+            equipment_actions=ActionBar()
+            button(equipment_actions,'Перенести комплектацию из приёмки',self.copy_accessories)
+            form.addRow(equipment_actions)
+        self.issue_button=button(form,'Выдать оборудование',self.issue)
+        if self.embedded:self.issue_button.hide()
+        self.tabs.addTab(scroll,'Статус и история')
         if self.embedded:
             self.build_documents_page()
             self.tabs.show_section('Приёмка')
@@ -197,8 +239,7 @@ class RepairEditor:
         stage=self.tabs.currentIndex()
         if self.embedded:
             if stage==4:
-                target='Документы' if self.tabs.is_section('Статус и история') else 'Статус и история'
-                self.tabs.show_section(target)
+                self.issue()
             else:self.tabs.show_section(('Дефектовка','Сметы','Работы','Статус и история')[stage])
             return
         if stage==4:
@@ -219,15 +260,32 @@ class RepairEditor:
             self.identity.setVisible(detailed)
             self.short_identity.setVisible(not detailed)
             self.number_actions.setVisible(detailed)
-            self.finance_strip.setVisible(detailed or self.tabs.is_section('Финансы'))
+            self.finance_strip.setVisible(detailed or self.tabs.is_section('Финансы') or self.tabs.is_section('Работы'))
+            if self.tabs.is_section('Согласование'):
+                self.update_agreement()
             self.compact_status.show()
-            self.state_frame.setVisible(overview)
+            self.state_frame.setVisible(stage < 4 and not self.tabs.is_section('Согласование'))
+            self.state_hint.setText((
+                'Дальше · Заполните сведения о приёмке и откройте диагностику.',
+                'Дальше · Запишите причину и план, затем откройте смету.',
+                'Дальше · Сохраните версию и зафиксируйте ответ заказчика по ней.',
+                'Дальше · Запишите фактические позиции и оплаты, затем проверьте выдачу.',
+            )[stage] if stage < 4 else '')
             self.checklist.setVisible(overview and self.show_checklist.isChecked())
             label=('Продолжить · Диагностика','Продолжить · Смета','Продолжить · Работы','Продолжить · Выдача',
-                   'Документы' if self.tabs.is_section('Статус и история') else 'Подготовка к выдаче')[stage]
+                   'Оборудование передано' if self.snapshot['repair']['status'] == 'issued' else
+                   'Выдать оборудование')[stage]
+            quote=self.selected_quote_for_response() if self.tabs.is_section('Согласование') else None
+            contextual = stage in (0,1,4) or bool(quote and quote['state']=='approved')
+            style = 'primary' if contextual else ''
+            if self.next_button.objectName()!=style:
+                self.next_button.setObjectName(style)
+                self.next_button.style().unpolish(self.next_button)
+                self.next_button.style().polish(self.next_button)
         self.next_button.setText(label);self.next_button.setAccessibleName(label)
-        self.next_button.setProperty('stage',stage);self.next_button.setEnabled(True)
-        help_text='Открывает следующий этап карточки.' if stage<4 else 'Открывает документы или подтверждение фактической выдачи.'
+        self.next_button.setProperty('stage',stage)
+        self.next_button.setEnabled(not (self.embedded and stage==4 and terminal))
+        help_text='Открывает следующий этап карточки.' if stage<4 else 'Проверяет данные и запрашивает подтверждение выдачи.'
         self.next_button.setToolTip(help_text);self.next_button.setAccessibleDescription(help_text)
     def toggle_checklist(self, visible):
         if visible:
@@ -244,14 +302,86 @@ class RepairEditor:
             from .history import HistoryDialog
             self.workspace.modal(HistoryDialog(self.workspace,{**equipment,'owner':owner['name']}))
         self.workspace.run(lambda:store.get('clients',equipment['owner_id']),show,'Открываю историю аппарата…')
+    def selected_quote_for_response(self):
+        estimates = self.snapshot['estimates']
+        selected = self.estimates.grid.selected()
+        return next((q for q in estimates if selected and q['id']==selected['id']), None) or next(
+            (q for q in estimates if q['kind']=='preliminary'), None)
+
+    def update_agreement(self):
+        if not hasattr(self,'agreement_metrics'):
+            return
+        from .estimates import KINDS_DISPLAY,STATES
+        quote=self.selected_quote_for_response()
+        ready=quote and quote['state']=='approved'
+        values=(rub(quote['total']) if quote else 'Нет версии',
+                STATES[quote['state']] if quote else 'Ответ не записан',
+                'Фактические работы' if ready else 'Записать ответ' if quote else 'Сохранить смету')
+        for label,value in zip(self.agreement_metrics,values):
+            label.setText(value)
+        self.record_version_response.setEnabled(quote is not None)
+        primary=bool(quote and quote['state']!='approved')
+        self.record_version_response.setObjectName('primary' if primary else '')
+        self.record_version_response.style().unpolish(self.record_version_response)
+        self.record_version_response.style().polish(self.record_version_response)
+        details = (f"{KINDS_DISPLAY[quote['kind']]} · версия №{quote['version']} · Подготовил: {quote['prepared_by']}"
+                   if quote else 'Сохранённая версия появится здесь после подготовки сметы.')
+        self.agreement_version.setText(details)
+
+    def record_quote_response(self):
+        quote=self.selected_quote_for_response()
+        if quote:
+            self.with_saved(lambda:self.estimates.manual_event(quote))
+
+    def copy_accessories(self):
+        source=self.fields['accessories'].toPlainText().strip()
+        target=self.fields['issued_accessories']
+        if source and (not target.toPlainText().strip() or confirm(self,
+            'Заменить введённую комплектацию при выдаче перечнем из приёмки?', 'Перенести комплектацию')):
+            target.setPlainText(source)
+            target.setFocus()
+
+    def prepare_handover_document(self):
+        self.tabs.show_section('Документы')
+        self.document_wizard.start('handover')
+
+    def handover_has_document(self):
+        return any(row['kind']=='handover' for row in self.snapshot['generated_documents'])
+
+    def update_handover_readiness(self):
+        if not self.embedded or not hasattr(self,'handover_readiness'):
+            return
+        snapshot=self.snapshot
+        issued=snapshot['repair']['status'] in ('issued','closed') and bool(snapshot['repair'].get('issued_at'))
+        balance=snapshot['totals']['balance']
+        self.handover_readiness.setText('\n'.join((
+            'Работы · '+('Записаны' if snapshot['repair_items'] else 'Не записаны'),
+            'Сведения · '+('Дата и получатель указаны' if self.fields['issued_at'].text().strip() and
+                            self.fields['handover'].toPlainText().strip() else 'Проверьте дату и получателя'),
+            'Акт передачи · '+('Есть сохранённая версия' if self.handover_has_document() else 'Не создан'),
+            'Оборудование · '+('Передано' if issued else 'Передача не подтверждена'),
+        )))
+        self.handover_debt.setText('Расчёты · '+(
+            'Задолженность не определена' if balance is None else 'Задолженность '+rub(balance) if balance>0 else 'Задолженности нет'))
+        self.handover_debt.setVisible(balance is None or balance>0)
+
     def issue(self):
         from datetime import date
         if self.embedded:
             if self.snapshot['repair']['status'] in ('issued','closed','cancelled','historical'):return
             balance=self.snapshot['totals']['balance']
-            money_notice='Остаток не установлен.' if balance is None else f'Осталось {rub(balance)}.'
-            if not confirm(self,'Отметить, что оборудование передано? '+money_notice+' Выдача не подтверждает оплату.',
-                           'Подтвердить выдачу',cancel='Вернуться'):return
+            warnings=[]
+            if balance is None:
+                warnings.append('Задолженность не установлена.')
+            elif balance>0:
+                warnings.append(f'Задолженность {rub(balance)} останется в карточке.')
+            if not self.handover_has_document():
+                warnings.append('Акт передачи ещё не создан.')
+            if not self.fields['handover'].toPlainText().strip():
+                warnings.append('Получатель оборудования не указан.')
+            if not confirm(self,'Отметить, что оборудование передано?\n\n'+'\n'.join(warnings)+
+                           '\nВыдача не подтверждает оплату и не подписывает документы.',
+                           'Выдать с предупреждениями' if warnings else 'Подтвердить выдачу',cancel='Вернуться'):return
             if not self.fields['issued_at'].text():self.fields['issued_at'].set_date(date.today().isoformat())
             self.save(status_change=('issued','Оператор подтвердил фактическую передачу'))
             return
@@ -290,6 +420,9 @@ class RepairEditor:
         categories=QMenu(self.add_item_button)
         for kind,title in ITEM_KINDS.items():
             categories.addAction(title,lambda checked=False,kind=kind:self.with_saved(lambda:self.item(kind)))
+        categories.addSeparator()
+        self.transfer_menu_action=categories.addAction('Из согласованной сметы',lambda:self.with_saved(self.open_transfer))
+        self.transfer_button=button(bar,'Перенести из сметы',lambda:self.with_saved(self.open_transfer),primary=True)
         self.add_item_button.setMenu(categories)
         bar.addWidget(self.add_item_button)
         self.item_filter=QComboBox();self.item_filter.setAccessibleName('Тип фактических расходов')
@@ -321,10 +454,23 @@ class RepairEditor:
         self.items_grid.setVisible(bool(rows))
         self.items_grid.setFixedHeight(min(310,max(90,52+38*len(rows))))
         self.items_empty.setVisible(not rows)
+        approved=any(q['kind']=='preliminary' and q['state']=='approved' and q['payload']['lines']
+                     for q in self.snapshot['estimates'])
+        offer_transfer=approved and not self.snapshot['repair_items']
+        self.transfer_menu_action.setEnabled(approved)
+        self.transfer_button.setVisible(offer_transfer)
+        self.add_item_button.setObjectName('' if offer_transfer else 'primary')
+        self.add_item_button.style().unpolish(self.add_item_button)
+        self.add_item_button.style().polish(self.add_item_button)
         self.show_item_detail()
         totals=self.snapshot['totals']
-        self.items_totals.setText('Работы '+rub(totals['work'])+' · Запчасти '+rub(totals['parts'])+
+        self.items_totals.setText('Фактическая стоимость '+rub(totals['total'])+'\nРаботы '+rub(totals['work'])+' · Запчасти '+rub(totals['parts'])+
                                   ' · Доставка '+rub(totals['delivery'])+' · Прочие '+rub(totals['other']))
+
+    def open_transfer(self):
+        from .estimate_transfer import EstimateTransferPage
+        page=EstimateTransferPage(self)
+        self.workspace.push_page(page,'Из согласованной сметы')
 
     def show_item_detail(self,*_):
         row=self.items_grid.selected()
@@ -387,6 +533,7 @@ class RepairEditor:
     def changed(self,*args):
         self.dirty=True
         if hasattr(self,'dirty_label'):self.dirty_label.setText('Есть несохранённые изменения')
+        if 'handover' in self.fields:self.update_handover_readiness()
         if hasattr(self,'save_button'):self.save_button.setEnabled(True)
         if hasattr(self,'cancel_edits'):
             self.cancel_edits.setEnabled(True)
@@ -406,15 +553,21 @@ class RepairEditor:
             w.blockSignals(False)
         number_gap=' ' if self.embedded else ''
         self.heading.setText('Ремонт №'+number_gap+r['number']);self.identity.setText(f"Аппарат №{number_gap}{s['equipment']['number']} · {s['equipment']['model']}\nЗаказчик ремонта: {s['client']['name']} · Собственник: {s.get('owner',s['client'])['name']}")
-        self.short_identity.setText(f"Аппарат № {s['equipment']['number']} · {s['equipment']['model']}")
+        self.short_identity.setText(f"Аппарат № {s['equipment']['number']} · {s['equipment']['model']}\nЗаказчик: {s['client']['name']}")
         self.identity.setMinimumHeight(self.identity.fontMetrics().lineSpacing()*2+4)
         self.repair_number.setText(r['number']);self.setWindowTitle(('Ремонт № ' if self.embedded else 'Ремонт ')+r['number'])
         source_works=presented.get('source_works','');self.source_works.setPlainText(source_works);self._source_works_form.setRowVisible(self.source_works,bool(source_works))
         t=s['totals']
         for key,label in self.finance_values.items():
             value=rub(t[key]) if t[key] is not None or not self.embedded else 'Не установлено'
-            if self.embedded and key=='balance' and (t[key] or 0)>0:value+=' · Долг'
-            label.setText(f'{self.finance_titles[key]}: {value}' if self.embedded else value)
+            title=self.finance_titles[key]
+            if self.embedded and key=='balance':
+                if (t[key] or 0)>0:
+                    value+=' · Долг'
+                elif t['overpaid']:
+                    title='Переплата'
+                    value=rub(t['overpaid'])
+            label.setText(f'{title}: {value}' if self.embedded else value)
             label.setProperty('debt',self.embedded and key=='balance' and (t[key] or 0)>0)
             label.style().unpolish(label);label.style().polish(label)
         self.finance_strip.setVisible(self.embedded)
@@ -426,6 +579,10 @@ class RepairEditor:
         if self.embedded:
             self.compact_status.setText(self.status_value.text())
             self.compact_status.setAccessibleName(self.status_value.accessibleName())
+            self.compact_status.setProperty('tone','done' if r['status'] in ('ready','issued','closed') else
+                                            'attention' if r['status'] in ('cancelled','parts','approval') else 'normal')
+            self.compact_status.style().unpolish(self.compact_status)
+            self.compact_status.style().polish(self.compact_status)
         hint=hints.get(r['status'],'')
         self.state_hint.setText(hint if self.embedded else f'{status} · {hint}')
         if not self.embedded:self.state_frame.hide()
@@ -445,9 +602,8 @@ class RepairEditor:
             for index,((name,action),ready) in enumerate(zip(self.checks.values(),completed)):
                 state='Готово' if ready else 'Требует проверки' if index==6 and (bool(r['issued_at']) or t['balance'] is None) else 'Не заполнено'
                 action.setText(name+' · '+state);action.setAccessibleName(name+': '+state)
-            self.handover_readiness.setText('Подготовка: '+('Работы записаны' if facts[3] else 'Работы не записаны')+' · '+
-                ('Документ есть' if s['generated_documents'] else 'Документ ещё не создан')+' · '+
-                ('Долг '+rub(t['balance']) if (t['balance'] or 0)>0 else 'Остаток '+rub(t['balance'])))
+            self.update_handover_readiness()
+            self.update_agreement()
             self.document_wizard.install(s);self.cancel_edits.setEnabled(False)
             self.save_error.hide()
             for field in self.fields.values():
@@ -459,7 +615,7 @@ class RepairEditor:
             self.grids['documents'].install(s['generated_documents']);self.refresh_document_profile()
         self.grids['payments'].install([{**x,'amount':x['amount_cents']} for x in s['payments']]);
         if self.embedded:self.grids['payments'].fit_few_rows()
-        self.grids['attachments'].install(s['attachments']);self.grids['history'].install(s['repair_status_history']);self.dirty=False;self.dirty_label.setText('Сохранено');self.save_button.setEnabled(False)
+        self.grids['attachments'].install(s['attachments']);self.update_attachment_actions();self.grids['history'].install(s['repair_status_history']);self.dirty=False;self.dirty_label.setText('Сохранено');self.save_button.setEnabled(False)
         self._sync_draft_actions()
     def refresh_document_profile(self,*args):
         from ...service.document_readiness import assess
@@ -590,6 +746,19 @@ class RepairEditor:
         original=next((item for item in self.snapshot['repair_items'] if row and item['id']==row['id']),None)
         from ...service.finance import ITEM_KINDS
         d=FieldsDialog(ITEM_KINDS[kind],fields,values,self)
+        if self.embedded:
+            from ...service.validation import quantity,line_total
+            line_sum=text('','coreMeta')
+            d.layout().insertWidget(1,line_sum)
+            def show_total():
+                try:
+                    total=line_total(quantity(d.fields['quantity'].text()),money(d.fields['price'].text()))
+                    line_sum.setText('Сумма позиции · '+rub(total))
+                except ServiceError:
+                    line_sum.setText('Сумма позиции появится после проверки количества и цены.')
+            for key in ('quantity','price'):
+                d.fields[key].textChanged.connect(show_total)
+            show_total()
         initial=d.values()
         d.check_values=lambda values: (edit and all(values[k]==initial[k] for k in ('quantity','price'))
                                        or self.confirm_financial_change())
@@ -674,6 +843,20 @@ class RepairEditor:
         reason,ok=QInputDialog.getText(self,'Исправление','Причина аннулирования (реальная банковская операция не отменяется):')
         if ok and confirm(self,'Исключить эту запись из внутреннего расчёта? История сохранится. '+self.financial_change_notice()):
             s=self.store;self.mutate(lambda:s.void_payment(row['id'],reason))
+    def update_attachment_actions(self,*_):
+        grid=self.grids['attachments']
+        row=grid.selected()
+        any_rows=bool(grid.records.rows)
+        self.attachment_hint.setText('Выберите файл для просмотра или открытия.' if any_rows else
+                                    'Вложений пока нет. Прикрепите фото, видео MP4 или DOCX к этому ремонту.')
+        self.open_file_button.setEnabled(row is not None)
+        self.remove_file_button.setEnabled(row is not None)
+        self.preview_file_button.setEnabled(bool(row and row['kind']=='image'))
+        self.image.clear()
+        if row:
+            from .presentation import display
+            self.attachment_hint.setText(f"{row['name']} · {display('kind',row)} · {row['size']:,} Б".replace(',',' '))
+
     def add_file(self):
         path,_=QFileDialog.getOpenFileName(self,'Локальное вложение','','Вложения (*.png *.jpg *.jpeg *.mp4 *.docx)')
         if not path:return
@@ -698,7 +881,13 @@ class RepairEditor:
                 from ...service.validation import ServiceError
                 raise ServiceError('Не удалось прочитать изображение. Проверьте файл или восстановите резервную копию.')
             return image
-        self.workspace.run(read,lambda img:self.image.setPixmap(QPixmap.fromImage(img).scaled(540,220,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)),'Загружаю изображение…')
+        def show(image):
+            current=self.selected('attachments')
+            if current and current['id']==row['id']:
+                width=max(180,min(720,self.body_scroll.viewport().width()-24))
+                self.image.setPixmap(QPixmap.fromImage(image).scaled(width,300,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
+                self.body_scroll.ensureWidgetVisible(self.image,8,8)
+        self.workspace.run(read,show,'Загружаю изображение…')
     def pick_template(self):
         p,_=QFileDialog.getOpenFileName(self,'Свой шаблон Service','','Word (*.docx)')
         if not p:return

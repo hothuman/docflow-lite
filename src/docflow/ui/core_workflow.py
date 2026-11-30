@@ -270,8 +270,12 @@ def restore_source_columns(w):
     digest = hashlib.sha256(json.dumps(headers, ensure_ascii=False).encode('utf-8')).hexdigest()
     w.source_widths_key = ''  # Do not persist programmatic column sizing.
     w.source_widths = load_widths('core/source/' + digest)
+    metrics = w.source_table.fontMetrics()
+    samples = w.table.records[:60]
     for column, title in enumerate(headers):
-        width = w.source_widths.get(column, max(144, min(320, w.source_table.fontMetrics().horizontalAdvance(title) + 30)))
+        content_width = max((metrics.horizontalAdvance(str(record.values.get(title, ''))[:140])
+                             for record in samples), default=0)
+        width = w.source_widths.get(column, max(92, min(280, max(content_width, metrics.horizontalAdvance(title)) + 32)))
         w.source_table.setColumnWidth(column, width)
     w.source_widths_key = 'core/source/' + digest
 
@@ -337,7 +341,7 @@ def build_create(w):
     w.source_table.setModel(w.data_model)
     w.source_table.setAlternatingRowColors(True)
     w.source_table.setShowGrid(False)
-    w.source_table.setSelectionBehavior(DataView.SelectionBehavior.SelectRows)
+    w.source_table.setSelectionBehavior(DataView.SelectionBehavior.SelectItems)
     w.source_table.setSelectionMode(DataView.SelectionMode.SingleSelection)
     w.source_table.setWordWrap(False)
     w.source_table.horizontalHeader().setDefaultSectionSize(155)

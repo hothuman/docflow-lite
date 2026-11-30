@@ -1,7 +1,7 @@
 """Small validated input dialogs; persistence is handled by the parent worker."""
 from datetime import datetime
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLabel,QSizePolicy
+from PySide6.QtCore import QDate, Qt
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLabel,QSizePolicy,QCalendarWidget,QMenu,QWidgetAction
 
 def fit_dialog(dialog,width,height):
     dialog.setMinimumSize(420,300)
@@ -9,7 +9,44 @@ def fit_dialog(dialog,width,height):
     dialog.resize(min(width,max(420,available.width()-40)),min(height,max(300,available.height()-60)))
 
 class DateField(QLineEdit):
-    def __init__(self,value='',parent=None):super().__init__(parent);self.setPlaceholderText('ДД.ММ.ГГГГ');self.set_date(value)
+    def __init__(self,value='',parent=None):
+        super().__init__(parent)
+        self.setPlaceholderText('ДД.ММ.ГГГГ')
+        self.set_date(value)
+        from ..widgets import icon
+        self.cal_action=self.addAction(icon('calendar'),QLineEdit.ActionPosition.TrailingPosition)
+        self.cal_action.setText('Выбрать дату')
+        self.cal_action.setToolTip('Выбрать дату в календаре (Alt+↓)')
+        self.cal_action.triggered.connect(self.open_calendar)
+        self.setAccessibleDescription('Введите дату или нажмите Alt и стрелку вниз для календаря.')
+
+    def keyPressEvent(self,event):
+        if event.key()==Qt.Key.Key_Down and event.modifiers() & Qt.KeyboardModifier.AltModifier:
+            self.open_calendar()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+    def open_calendar(self):
+        menu=QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        calendar=QCalendarWidget(menu)
+        calendar.setAccessibleName('Календарь выбора даты')
+        calendar.setGridVisible(True)
+        parsed=QDate.fromString(self.storage_text(),Qt.DateFormat.ISODate)
+        calendar.setSelectedDate(parsed if parsed.isValid() else QDate.currentDate())
+        def choose(date):
+            self.set_date(date.toString(Qt.DateFormat.ISODate))
+            menu.close()
+            self.setFocus()
+        calendar.clicked.connect(choose)
+        calendar.activated.connect(choose)
+        widget=QWidgetAction(menu)
+        widget.setDefaultWidget(calendar)
+        menu.addAction(widget)
+        menu.popup(self.mapToGlobal(self.rect().bottomLeft()))
+        calendar.setFocus()
+
     def set_date(self,value):
         try:value=datetime.fromisoformat(str(value)).strftime('%d.%m.%Y') if value else ''
         except ValueError:pass

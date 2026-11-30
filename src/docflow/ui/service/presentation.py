@@ -43,6 +43,8 @@ def audit_text(row,numbers):
  if entity=='estimate' and action=='freeze':
   parts=row['detail'].split(':');return 'Сохранена '+KINDS_DISPLAY.get(parts[0],'смета').lower()+' смета'+(' №'+parts[1] if len(parts)>1 else '')
  if entity=='estimate' and action.startswith('manual_'):return 'Ручная отметка сметы: '+STATES.get(action[7:],'изменение состояния')
+ if entity=='estimate_transfer':return 'Подтверждён перенос позиции из сметы'+suffix
+ if entity=='item' and action=='from_estimate':return 'Записана фактическая позиция из сметы'
  if entity=='document':return 'Создан DOCX' if action in ('generate','create') else 'Операция с документом'
  if entity in ('import','history_import'):return 'Выполнена операция импорта'
  return known.get((entity,action),'Локальная операция (подробности в диагностике)')

@@ -259,7 +259,7 @@ def test_stage14_document_footer_follows_unsaved_repair_state(desk):
     settle(ui)
     page = ui.current_page
     assert page.save_button.isHidden() and page.cancel_edits.isHidden()
-    assert page.document_wizard.preview_button.accessibleName() == 'Текстовый предпросмотр'
+    assert page.document_wizard.preview_button.accessibleName() == 'Обновить предпросмотр'
     page.tabs.show_section('Дефектовка')
     before = page.fields['defects'].toPlainText()
     page.fields['defects'].setPlainText('Учебная правка')

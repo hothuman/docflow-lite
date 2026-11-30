@@ -34,7 +34,7 @@ def test_estimate_workspace_shows_itemized_draft_and_preserves_frozen_quote(tmp_
         editor = workspace.current_page
         assert isinstance(editor, RepairPage)
         panel = editor.estimates
-        assert tuple(panel.mode.tabText(i) for i in range(panel.mode.count())) == (
+        assert tuple(panel.mode.itemText(i) for i in range(panel.mode.count())) == (
             'Предварительная смета','Фактические расходы','Сохранённые версии')
         assert '№2 · Черновик' in panel.caption.text()
         assert panel.lines.isVisible()

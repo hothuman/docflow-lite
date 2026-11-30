@@ -99,7 +99,7 @@ def _content_preview(prepared):
 class ServiceDocumentWizard(QWidget):
     """Create a version only after the user has seen the rendered candidate."""
 
-    steps = ('Тип документа', 'Проверка данных', 'Предпросмотр', 'Создание', 'Результат', 'Созданные документы')
+    steps = ('Документ и шаблон', 'Проверка и предпросмотр', 'Документ создан', 'Документы ремонта')
 
     def __init__(self, editor):
         super().__init__(editor)
@@ -117,7 +117,9 @@ class ServiceDocumentWizard(QWidget):
         self.setAccessibleName('Мастер создания документа')
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 8, 0, 0)
-        self.step = text('', 'coreMeta')
+        self.context = text('', 'coreMeta')
+        layout.addWidget(self.context)
+        self.step = text('', 'muted')
         layout.addWidget(self.step)
         self.heading = text('', 'coreSectionTitle')
         layout.addWidget(self.heading)
@@ -130,8 +132,6 @@ class ServiceDocumentWizard(QWidget):
         layout.addWidget(self.pages)
         self._type_page()
         self._check_page()
-        self._preview_page()
-        self._create_page()
         self._result_page()
         self._history_page()
         layout.addStretch(1)
@@ -164,22 +164,6 @@ class ServiceDocumentWizard(QWidget):
         layout.addWidget(self.doc_kind)
         self.purpose = text('', 'muted')
         layout.addWidget(self.purpose)
-        actions = self._actions(layout)
-        button(actions, 'Проверить данные', self.check_document, primary=True)
-        button(actions, 'Созданные документы', lambda: self._show(5))
-        layout.addStretch()
-
-    def _check_page(self):
-        layout = self._page()
-        self.source = text('')
-        self.profile_banner = text('', 'status')
-        self.profile_banner.setAccessibleName('Проверка данных документа')
-        layout.addWidget(self.source)
-        layout.addWidget(self.profile_banner)
-        self.check_handover_warning=text('','documentWarning')
-        layout.addWidget(self.check_handover_warning)
-        organization = self._actions(layout)
-        button(organization, 'Настроить организацию', self._configure_organization)
         self.template_path = QLineEdit()
         self.template_path.setReadOnly(True)
         self.template_path.hide()
@@ -194,21 +178,47 @@ class ServiceDocumentWizard(QWidget):
         self.photos = QVBoxLayout()
         layout.addLayout(self.photos)
         actions = self._actions(layout)
-        self.preview_button = button(actions, 'Текстовый предпросмотр', lambda: self.editor.with_saved(self.preview), primary=True)
-        button(actions, 'Назад к типу документа', lambda: self._show(0))
+        button(actions, 'Проверить данные', lambda:self.check_document(render=True), primary=True)
+        button(actions, 'Документы ремонта', lambda:self._show(3))
+        button(actions, 'Вернуться к выдаче', self.back_to_repair)
         layout.addStretch()
 
-    def _preview_page(self):
+    def _check_page(self):
         layout = self._page()
-        layout.addWidget(text('Это текстовый предпросмотр содержания. Для проверки страниц и печати откройте DOCX в редакторе.', 'muted'))
+        self.source = text('')
+        self.profile_banner = text('', 'status')
+        self.profile_banner.setAccessibleName('Проверка данных документа')
+        layout.addWidget(self.source)
+        layout.addWidget(self.profile_banner)
+        self.check_handover_warning=text('','documentWarning')
+        layout.addWidget(self.check_handover_warning)
         actions = self._actions(layout)
-        self.preview_continue = button(actions, 'Продолжить к созданию', lambda: self._show(3), primary=True)
-        button(actions, 'Открыть черновик DOCX', self.open_preview)
-        button(actions, 'Назад к проверке', lambda: self._show(1))
-        self.preview_text = paper('Содержимое DOCX перед созданием')
-        self.preview_text.setMinimumHeight(100)
-        self.preview_text.setMaximumHeight(235)
+        self.generate_button = button(actions, 'Создать DOCX', self.create, primary=True)
+        self.preview_button = button(actions, 'Обновить предпросмотр', lambda:self.editor.with_saved(self.preview), primary=True)
+        self.open_draft = button(actions, 'Открыть черновик DOCX', self.open_preview)
+        button(actions, 'Изменить документ или шаблон', lambda:self._show(0))
+        button(actions, 'Настроить организацию', self._configure_organization)
+        self.preview_hint=text('Текстовый предпросмотр. Страницы и печать проверьте в редакторе DOCX. Будет сохранена новая версия.', 'muted')
+        layout.addWidget(self.preview_hint)
+        zoom = self._actions(layout)
+        self.zoom_out=button(zoom, 'Уменьшить текст', lambda:self.zoom(-1))
+        self.zoom_in=button(zoom, 'Увеличить текст', lambda:self.zoom(1))
+        self.zoom_steps=0
+        self.preview_text=paper('Содержимое DOCX перед созданием')
+        self.preview_text.setMinimumHeight(250)
+        self.preview_text.setMaximumHeight(450)
         layout.addWidget(self.preview_text)
+
+    def zoom(self, delta):
+        steps=max(-3,min(8,self.zoom_steps+delta))
+        if steps!=self.zoom_steps:
+            self.preview_text.zoomIn(steps-self.zoom_steps)
+            self.zoom_steps=steps
+        self.zoom_out.setEnabled(steps>-3)
+        self.zoom_in.setEnabled(steps<8)
+
+    def back_to_repair(self):
+        self.editor.tabs.show_section('Статус и история')
 
     def _handover_warning(self):
         if self.doc_kind.currentData()!='handover':
@@ -223,17 +233,6 @@ class ServiceDocumentWizard(QWidget):
         return ('Черновик передачи. Требуют проверки: '+', '.join(missing)+'. '
                 'Создание DOCX не подтверждает выдачу оборудования.')
 
-    def _create_page(self):
-        layout = self._page()
-        self.confirm_text = text('')
-        layout.addWidget(self.confirm_text)
-        self.create_handover_warning=text('','documentWarning')
-        layout.addWidget(self.create_handover_warning)
-        layout.addWidget(text('Будет создана новая версия. Ранее созданные документы останутся в журнале.', 'muted'))
-        actions = self._actions(layout)
-        self.generate_button = button(actions, 'Создать DOCX', self.create, primary=True)
-        button(actions, 'Назад к предпросмотру', lambda: self._show(2))
-
     def _result_page(self):
         layout = self._page()
         frame, content = section(role='serviceContext')
@@ -246,7 +245,8 @@ class ServiceDocumentWizard(QWidget):
         layout.addWidget(frame)
         actions = self._actions(layout)
         button(actions, 'Создать другой документ', self.start)
-        button(actions, 'Созданные документы', lambda: self._show(5))
+        button(actions, 'Созданные документы', lambda: self._show(3))
+        button(actions, 'Вернуться к ремонту', self.back_to_repair)
         self.result_row = None
 
     def _history_page(self):
@@ -273,7 +273,7 @@ class ServiceDocumentWizard(QWidget):
             button(actions, 'Сохранить копию', lambda: self._export(row())),
             button(actions, 'Подготовить к печати', lambda: self._open(row(), for_print=True)),
         ]
-        if self.pages.count() == 6:
+        if self.pages.count() == 4:
             def sync(*_):
                 for control in buttons:
                     control.setEnabled(row() is not None)
@@ -283,14 +283,13 @@ class ServiceDocumentWizard(QWidget):
 
     def _show(self, index):
         self.pages.setCurrentIndex(index)
-        self.step.setText(f'Шаг {index + 1} из 5' if index < 5 else 'Журнал документов')
+        self.step.setText(f'Шаг {index + 1} из 3' if index < 3 else 'Все версии этого ремонта')
         self.heading.setText(self.steps[index])
         self.document_status.clear()
         self.document_status.hide()
         if index == 1:
             self._refresh_check()
-        if index == 3:
-            self._update_handover_warnings()
+        self.sync_preview_actions()
 
     def _notice(self, message):
         self._message(message, 'status')
@@ -320,7 +319,7 @@ class ServiceDocumentWizard(QWidget):
         self.doc_kind.setFocus()
 
     def suggest_kind(self, kind):
-        if self.pages.currentIndex()==4 and self.doc_kind.currentData()!=kind:
+        if self.pages.currentIndex()==2 and self.doc_kind.currentData()!=kind:
             # A completed document has no pending selection or preview to preserve.
             self.start()
             self._kind_chosen = False
@@ -349,10 +348,9 @@ class ServiceDocumentWizard(QWidget):
 
     def _update_handover_warnings(self):
         warning=self._handover_warning()
-        for label in (self.check_handover_warning,self.create_handover_warning):
-            label.setText(warning)
-            label.setAccessibleName(warning)
-            label.setVisible(bool(warning))
+        self.check_handover_warning.setText(warning)
+        self.check_handover_warning.setAccessibleName(warning)
+        self.check_handover_warning.setVisible(bool(warning))
 
     def _refresh_check(self, *_):
         kind = self.doc_kind.currentData()
@@ -389,14 +387,27 @@ class ServiceDocumentWizard(QWidget):
             style.unpolish(self.profile_banner)
             style.polish(self.profile_banner)
         self.preview_button.setEnabled(not problems)
+        self.sync_preview_actions()
 
     def _configure_organization(self):
         self.editor.with_saved(self.editor.setup_organization)
 
-    def check_document(self):
+    def sync_preview_actions(self):
+        ready=self.prepared is not None
+        self.generate_button.setVisible(ready)
+        self.open_draft.setVisible(ready)
+        self.preview_button.setVisible(not ready)
+        self.preview_text.setVisible(ready)
+        self.preview_hint.setVisible(ready)
+        self.zoom_out.setVisible(ready)
+        self.zoom_in.setVisible(ready)
+
+    def check_document(self, *, render=False):
         self.prepared = None
         self._preview_copy = None
         self._show(1)
+        if render and self.preview_button.isEnabled():
+            self.editor.with_saved(self.preview)
 
     def pick_template(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Выбрать свой шаблон', '', 'Word (*.docx)')
@@ -406,6 +417,7 @@ class ServiceDocumentWizard(QWidget):
 
     def install(self, snapshot):
         self.snapshot = snapshot
+        self.context.setText(f"Ремонт №{snapshot['repair']['number']} · Аппарат №{snapshot['equipment']['number']} · {snapshot['client']['name']}")
         rows = snapshot['generated_documents']
         self.grid.install(rows)
         self.grid.setVisible(bool(rows))
@@ -459,8 +471,7 @@ class ServiceDocumentWizard(QWidget):
                 return
             self.prepared, content = result
             self.preview_text.setPlainText(content)
-            self.confirm_text.setText(KINDS[kind] + f" · ремонт № {self.snapshot['repair']['number']}")
-            self._show(2)
+            self._show(1)
             self.preview_text.setFocus()
             QTimer.singleShot(0, self, self._reveal_preview_action)
 
@@ -476,13 +487,14 @@ class ServiceDocumentWizard(QWidget):
 
         self.prepared = None
         self._preview_copy = None
+        self.sync_preview_actions()
         self._notice('Готовлю предпросмотр…')
         self.workspace.run(work, done, 'Готовлю документ для проверки…', on_error=failed,
                            inline_error=True, cancel=cancel)
 
     def _reveal_preview_action(self):
-        if self.preview_continue.isVisible():
-            self.editor.body_scroll.ensureWidgetVisible(self.preview_continue, 6, 6)
+        if self.generate_button.isVisible():
+            self.editor.body_scroll.ensureWidgetVisible(self.generate_button, 6, 6)
 
     def open_preview(self):
         if not self.prepared:
@@ -522,7 +534,7 @@ class ServiceDocumentWizard(QWidget):
             self.result_info.setText(f"Версия {row['version']} · {date_text(row['created_at'])}")
             self.prepared = None
             self._preview_copy = None
-            self._show(4)
+            self._show(2)
         def failed(error):
             self.prepared = None
             self._preview_copy = None
@@ -535,7 +547,7 @@ class ServiceDocumentWizard(QWidget):
         return self.result_row
 
     def _current(self):
-        return self.result_row if self.pages.currentIndex() == 4 else self.grid.selected()
+        return self.result_row if self.pages.currentIndex() == 2 else self.grid.selected()
 
     def open_document(self):
         self._open(self._current())

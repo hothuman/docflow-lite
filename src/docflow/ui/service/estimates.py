@@ -2,7 +2,7 @@
 from uuid import uuid4
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QLineEdit,QPlainTextEdit,QWidget,
-                               QFileDialog,QMessageBox,QScrollArea,QTabBar)
+                               QFileDialog,QMessageBox,QScrollArea,QComboBox,QMenu,QPushButton)
 from ...service.estimates import save_draft,freeze_estimate,record_event,export_specification,normalize_lines
 from ...service.finance import ITEM_KINDS, calculate
 from ...service.validation import money,rub,ServiceError
@@ -223,10 +223,10 @@ class EstimatesPanel(QWidget):
         self.summary=text('','section');overview_layout.addWidget(self.summary)
         overview_layout.addWidget(text('Предварительно — план. Остаток рассчитан по фактическим расходам и оплатам.','muted'))
         layout.addWidget(overview)
-        self.mode=QTabBar();self.mode.setExpanding(False);self.mode.setUsesScrollButtons(True)
+        self.mode=QComboBox()
         self.mode.setAccessibleName('Какой состав сметы показать')
-        for title in ('Предварительная смета','Фактические расходы','Сохранённые версии'):self.mode.addTab(title)
-        layout.addWidget(self.mode)
+        self.mode.addItems(('Предварительная смета','Фактические расходы','Сохранённые версии'))
+        layout.addWidget(self.mode,alignment=Qt.AlignmentFlag.AlignLeft)
         bar=FlowLayout();layout.addLayout(bar)
         self.edit_button=button(bar,'Редактировать черновик',lambda:self.editor.with_saved(self.edit_draft),primary=True)
         self.freeze_preliminary=button(bar,'Сохранить предварительную версию',lambda:self.editor.with_saved(lambda:self.freeze('preliminary')))
@@ -241,12 +241,17 @@ class EstimatesPanel(QWidget):
         self.grid.selectionModel().currentRowChanged.connect(self.show_content)
         version_actions=FlowLayout();versions.addLayout(version_actions)
         self.version_buttons=[
-            button(version_actions,'Подготовить DOCX',self.document,primary=True),
-            button(version_actions,'Записать ответ заказчика',self.manual_event),
+            button(version_actions,'Подготовить DOCX',self.document),
+            button(version_actions,'Записать ответ заказчика',self.manual_event,primary=True),
             button(version_actions,'Автор и история',self.details),
-            button(version_actions,'Выгрузить CSV',self.export),
-            button(version_actions,'CSV на русском',lambda:self.export(localized=True)),
         ]
+        more=QPushButton('Экспорт')
+        export_menu=QMenu(more)
+        export_menu.addAction('Спецификация CSV',self.export)
+        export_menu.addAction('Спецификация CSV с русскими названиями',lambda:self.export(localized=True))
+        more.setMenu(export_menu)
+        version_actions.addWidget(more)
+        self.version_buttons.append(more)
         self.caption=text('','section');layout.addWidget(self.caption)
         self.lines=Grid(LINE_COLUMNS,settings_key='repair/quote-content')
         self.lines.setAccessibleName('Состав сметы');layout.addWidget(self.lines)
@@ -265,8 +270,7 @@ class EstimatesPanel(QWidget):
             first=self.snapshot is None
             self.snapshot=s
             self.summary.setText(f"Предварительно: {rub(p) if p is not None else 'нет сохранённой версии'}   ·   "
-                f"Фактически: {rub(c['final_total'])}   ·   Разница: {rub(d) if d is not None else 'не установлена'}\n"
-                f"Учтено: {rub(t['paid'])}   ·   Остаток: {rub(t['balance'])}")
+                f"Фактически: {rub(c['final_total'])}   ·   Разница: {rub(d) if d is not None else 'не установлена'}")
             self.grid.install([{**q,'state_label':STATES[q['state']]} for q in s['estimates']])
             self.grid.fit_few_rows()
             self.grid.setMaximumHeight(min(220,self.grid.maximumHeight()))
@@ -379,13 +383,17 @@ class EstimatesPanel(QWidget):
         q=self.grid.selected()
         if not q:QMessageBox.information(self,'Сметы','Выберите версию сметы')
         return q
-    def manual_event(self):
-        q=self.selected()
+    def manual_event(self, version=None):
+        q=version if isinstance(version,dict) else self.selected()
         if not q:return
         e=self.editor
         d=FieldsDialog('Ответ заказчика и передача сметы' if e.embedded else 'Ручная отметка — без отправки клиенту',[('action','Событие',[(k,v) for k,v in STATES.items() if k!='prepared']),('actor','Кто внёс *','text'),('comment','Основание и способ подтверждения *','long')],parent=self)
         if e.embedded:
-            d.layout().insertWidget(0,text('Запишите фактическое событие. DocFlow сохраняет запись в истории сметы.','muted'))
+            context, body = section(role='serviceContext')
+            body.addWidget(text(f"{KINDS_DISPLAY[q['kind']]} · версия №{q['version']} · {rub(q['total'])}", 'section'))
+            body.addWidget(text(f"Ответ по версии: {STATES[q['state']]} · Подготовил: {q['prepared_by']}",'coreMeta'))
+            body.addWidget(text('Запишите только фактическое событие. Отметка сохраняется в истории этой версии.','muted'))
+            d.layout().insertWidget(0,context)
             return e.persist_form(d,lambda v:record_event(e.store,q['id'],v['action'],v['actor'],v['comment']))
         if d.exec()==QDialog.DialogCode.Accepted:
             v=d.values();e.mutate(lambda:record_event(e.store,q['id'],v['action'],v['actor'],v['comment']))

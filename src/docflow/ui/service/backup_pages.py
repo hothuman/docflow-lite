@@ -1,6 +1,7 @@
 """Backup and restore choices within the workshop."""
 from datetime import datetime
 from pathlib import Path
+from hashlib import sha256
 from uuid import uuid4
 
 from PySide6.QtCore import QTimer, Qt
@@ -56,6 +57,13 @@ class CreateBackupPage(BackupPage):
         super().__init__(workspace, 'Создать резервную копию', 'Место и имя файла',
                          'Выберите, куда сохранить ZIP, и проверьте точное имя файла.')
         self.folder = workspace.backup_directory()
+        self.last_key = 'workspace/v2/backup/projects/' + sha256(str(workspace.store.root).encode()).hexdigest()
+        last = preferences().value(self.last_key, [], type=list)
+        if len(last)==3:
+            self.controls.addWidget(text(f'Последняя созданная здесь копия · {last[1]} · {last[2]} Б', 'coreMeta'))
+            self.controls.addWidget(text(str(last[0]), 'muted'))
+        else:
+            self.controls.addWidget(text('Сведений о предыдущей копии этого проекта нет.', 'muted'))
         self.folder_label = text(str(self.folder), 'muted')
         self.folder_label.setAccessibleName('Папка назначения')
         self.controls.addWidget(self.folder_label)
@@ -128,7 +136,8 @@ class CreateBackupPage(BackupPage):
             preferences().setValue('workspace/v2/backup/lastDirectory', str(self.archive.parent))
             self.result_name.setText(self.archive.name)
             size_label = f'{size:,}'.replace(',', ' ')
-            self.result_details.setText(f'{size_label} Б · {date:%d.%m.%Y %H:%M:%S}\n{self.archive.parent}')
+            preferences().setValue(self.last_key, [str(self.archive), date.strftime('%d.%m.%Y %H:%M:%S'), size_label])
+            self.result_details.setText(f'{size_label} Б · {date:%d.%m.%Y %H:%M:%S}\\n{self.archive.parent}')
             self.result_name.setToolTip(str(self.archive))
             self.result.show()
             self.panel.hide()
@@ -144,7 +153,7 @@ class CreateBackupPage(BackupPage):
 class RestoreBackupPage(BackupPage):
     def __init__(self, workspace):
         super().__init__(workspace, 'Восстановить резервную копию', '1. Проверить архив',
-                         'Сначала проверьте архив. Затем выберите место для отдельного проекта.')
+                         'Проверьте ZIP, выберите расположение новой копии и подтвердите её открытие. Исходная папка сохранится.')
         self.archive = None
         self.checked = None
         self.target = None

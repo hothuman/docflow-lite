@@ -70,7 +70,7 @@ def _row_table(document, group):
     return table
 
 
-def create_templates(folder,*,modern=False,quality=False,workshop_layout=False,kinds=KINDS):
+def create_templates(folder,*,modern=False,quality=False,workshop_layout=False,industrial=False,kinds=KINDS):
     """Editable neutral forms. Existing files are never overwritten."""
     folder=Path(folder); folder.mkdir(parents=True,exist_ok=True)
     for kind in kinds:
@@ -148,7 +148,7 @@ def create_templates(folder,*,modern=False,quality=False,workshop_layout=False,k
             refine(d,kind)
         if quality:
             from .print_forms import refine as refine_print
-            refine_print(d,workshop_layout=workshop_layout)
+            refine_print(d,workshop_layout=workshop_layout,industrial=industrial)
         d.save(path)
     return {kind:folder/(kind+'.docx') for kind in kinds}
 
@@ -426,7 +426,7 @@ def prepare_document(store, repair_id, kind, template=None, image_ids=(), *, est
             selection.append({'id':item['id'],'sha256':item['sha256'],'caption':caption,'stage':stage})
         relative_template=organization.get('template_paths',{}).get(kind)
         stock=not (template or relative_template)
-        path=Path(template) if template else safe_path(store.root,relative_template or f'templates/default-v8/{kind}.docx')
+        path=Path(template) if template else safe_path(store.root,relative_template or f'templates/default-v9/{kind}.docx')
         logo=safe_path(store.root,organization['logo_path']) if organization.get('logo_path') else None
         managed_digest=None
         for file in (path if relative_template and not template else None,logo):
@@ -447,7 +447,7 @@ def prepare_document(store, repair_id, kind, template=None, image_ids=(), *, est
             return data,checksum
         if stock and not path.is_file():
             with TemporaryDirectory(prefix='docflow-form-') as folder:
-                source=create_templates(folder,modern=True,quality=True,workshop_layout=True,kinds=(kind,))[kind]
+                source=create_templates(folder,modern=True,quality=True,workshop_layout=True,industrial=True,kinds=(kind,))[kind]
                 raw=Template.load(source)
         else:
             raw=Template.load(path)
@@ -473,7 +473,7 @@ def save_prepared_document(store, prepared):
                 if prepared.stock_template is not None:
                     create_templates(safe_path(store.root,'templates/default-v6'),modern=True)
                     create_templates(safe_path(store.root,'templates/default-v7'),modern=True,quality=True)
-                    folder=safe_path(store.root,'templates/default-v8')
+                    folder=safe_path(store.root,'templates/default-v9')
                     folder.mkdir(parents=True,exist_ok=True)
                     source=safe_path(folder,kind+'.docx')
                     try:
