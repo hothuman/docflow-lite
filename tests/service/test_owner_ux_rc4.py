@@ -217,3 +217,17 @@ def test_field_errors_clear_after_relevant_edit_and_completed_repair_offers_docu
         assert form.error.isHidden()
     finally:
         form.close()
+
+    store.save_repair(key, {'status': 'closed', 'issued_at':'', 'status_note':'Синтетическое закрытие'})
+    editor.install(store.snapshot(key))
+    editor.tabs.show_section('Приёмка')
+    assert 'Ремонт закрыт' in editor.state_hint.text()
+    assert 'уже выдано' not in editor.state_hint.text()
+
+    store.save_repair(key, {'status': 'ready', 'status_note':'Готовность учебного ремонта'})
+    editor.install(store.snapshot(key))
+    assert editor.next_button.text() == 'К выдаче'
+    assert 'проверьте расчёты' in editor.state_hint.text()
+    editor.next_button.click()
+    assert editor.tabs.is_section('Статус и история')
+    assert store.snapshot(key)['repair']['status'] == 'ready'

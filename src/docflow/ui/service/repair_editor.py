@@ -6,7 +6,7 @@ from PySide6.QtCore import QUrl,Qt
 from PySide6.QtGui import QImageReader,QPixmap,QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QBoxLayout,QFormLayout,QLabel,QTabWidget,QLineEdit,QPlainTextEdit,QComboBox,QScrollArea,QWidget,QFileDialog,QInputDialog,QMessageBox,QCheckBox,QFrame,QSizePolicy,QMenu,QPushButton)
 from ...service.validation import ServiceError, money, rub
-from ...service.statuses import STATUSES,APPROVALS
+from ...service.statuses import APPROVALS, STATUSES, TERMINAL
 from ...service.documents import KINDS,generate_document
 from ...service.attachments import add_attachment,attachment_path,remove_attachment,export_file,safe_path
 from .forms import FieldsDialog,fit_dialog,DateField
@@ -15,8 +15,6 @@ from ..widgets import section, text
 from .navigation import RepairNavigation
 from .widgets import Grid,button,confirm
 from .document_actions import choose_document_copy, open_for_printing
-
-TERMINAL_REPAIR_STATUSES = ('issued', 'closed', 'cancelled', 'historical')
 
 BUSINESS_TEXT_FIELDS = ('complaint','accessories','condition','defects','plan','notes','approval_note','issued_accessories','handover')
 
@@ -256,11 +254,15 @@ class RepairEditor:
     def next_step(self):
         stage=self.tabs.currentIndex()
         if self.embedded:
-            if self.snapshot['repair']['status'] in TERMINAL_REPAIR_STATUSES:
+            status = self.snapshot['repair']['status']
+            if status in TERMINAL:
                 self.tabs.show_section('Документы')
-            elif stage==4:
+            elif stage == 4:
                 self.issue()
-            else:self.tabs.show_section(('Дефектовка','Сметы','Работы','Статус и история')[stage])
+            elif status == 'ready':
+                self.tabs.show_section('Статус и история')
+            else:
+                self.tabs.show_section(('Дефектовка','Сметы','Работы','Статус и история')[stage])
             return
         if stage==4:
             if self.snapshot['repair']['status'] in ('issued','closed','cancelled','historical'):self.tabs.show_section('Документы')
@@ -270,7 +272,7 @@ class RepairEditor:
         if not hasattr(self,'next_button'):return
         stage = self.tabs.currentIndex()
         status = self.snapshot['repair']['status']
-        terminal = status in TERMINAL_REPAIR_STATUSES
+        terminal = status in TERMINAL
         label=('Диагностика →','Смета →','Работы →','К выдаче →','Документы' if terminal else 'Выдать аппарат')[stage]
         if self.embedded:
             overview=stage==0
@@ -294,9 +296,9 @@ class RepairEditor:
                 'Дальше · Запишите фактические позиции и оплаты, затем проверьте выдачу.',
             )[stage] if stage < 4 else ''
             if terminal:
-                stage_hint = ('Оборудование уже выдано. Можно открыть документы и уточнить сохранённые сведения.'
-                              if status in ('issued', 'closed') else
-                              'Обращение завершено. Сохранённые сведения и документы доступны.')
+                outcome = {'issued': 'Оборудование уже выдано.', 'closed': 'Ремонт закрыт.',
+                           'cancelled': 'Обращение отменено.', 'historical': 'Архивная запись.'}
+                stage_hint = outcome[status] + ' Сохранённые сведения и документы доступны.'
             elif status == 'ready':
                 stage_hint = 'Ремонт готов. Перед передачей проверьте расчёты и сведения о выдаче.'
             self.state_hint.setText(stage_hint)
@@ -307,7 +309,10 @@ class RepairEditor:
             quote=self.selected_quote_for_response() if self.tabs.is_section('Согласование') else None
             if terminal:
                 label = 'К документам ремонта'
-            contextual = not terminal and (stage in (0,1,4) or bool(quote and quote['state']=='approved'))
+            elif status == 'ready' and stage < 4:
+                label = 'К выдаче'
+            contextual = not terminal and (status == 'ready' or stage in (0,1,4)
+                                           or bool(quote and quote['state']=='approved'))
             style = 'primary' if contextual else ''
             if self.next_button.objectName()!=style:
                 self.next_button.setObjectName(style)
@@ -317,6 +322,7 @@ class RepairEditor:
         self.next_button.setProperty('stage',stage)
         self.next_button.setEnabled(True)
         help_text = ('Открывает документы этого ремонта.' if terminal and (self.embedded or stage == 4)
+                     else 'Открывает сведения о выдаче.' if self.embedded and status == 'ready' and stage < 4
                      else 'Открывает следующий этап карточки.' if stage < 4
                      else 'Проверяет данные и запрашивает подтверждение выдачи.')
         self.next_button.setToolTip(help_text);self.next_button.setAccessibleDescription(help_text)
@@ -349,7 +355,8 @@ class RepairEditor:
         ready=quote and quote['state']=='approved'
         values=(rub(quote['total']) if quote else 'Нет версии',
                 STATES[quote['state']] if quote else 'Ответ не записан',
-                'Документы ремонта' if self.snapshot['repair']['status'] in TERMINAL_REPAIR_STATUSES
+                'Документы ремонта' if self.snapshot['repair']['status'] in TERMINAL
+                else 'Выдача' if self.snapshot['repair']['status'] == 'ready'
                 else 'Фактические работы' if ready else 'Записать ответ' if quote else 'Сохранить смету')
         for label,value in zip(self.agreement_metrics,values):
             label.setText(value)
