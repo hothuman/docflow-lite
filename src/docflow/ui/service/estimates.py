@@ -271,6 +271,7 @@ class EstimatesPanel(QWidget):
         self.empty=text('','empty');layout.addWidget(self.empty)
         self.line_detail=text('','muted');layout.addWidget(self.line_detail)
         self.lines.selectionModel().currentRowChanged.connect(self.show_line)
+        self.lines.horizontalHeader().sectionResized.connect(self.show_line)
         self.costs=text('','section');layout.addWidget(self.costs)
         self.mode.currentIndexChanged.connect(self.show_content)
         self.snapshot=None
@@ -340,7 +341,11 @@ class EstimatesPanel(QWidget):
         if row is None:
             self.line_detail.clear();self.line_detail.hide()
             return
-        detail = ' · '.join(filter(None, (row.get('name'), row.get('description'), row.get('notes'))))
+        name = row.get('name', '')
+        name_column = 1
+        visible_width = self.lines.columnWidth(name_column) - 14
+        full_name = name if self.lines.fontMetrics().horizontalAdvance(name) > visible_width else ''
+        detail = ' · '.join(filter(None, (full_name, row.get('description'), row.get('notes'))))
         self.line_detail.setText(detail)
         self.line_detail.setVisible(bool(detail))
 

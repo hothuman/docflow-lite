@@ -21,9 +21,9 @@ def docx_copy_target(path):
         target = target.with_name(target.name + '.docx')
     if target.suffix.lower() != '.docx':
         raise ServiceError('Укажите имя с расширением .docx')
+    if windows_path_length(target) > WINDOWS_PATH_LIMIT or (os.name != 'nt' and len(os.fsencode(target.name)) > 255):
+        raise ServiceError('Слишком длинный путь или имя для Word. Выберите другую папку или сократите имя.')
     safe_path(target.absolute().parent, target.name)
-    if windows_path_length(target) > WINDOWS_PATH_LIMIT:
-        raise ServiceError('Слишком длинный путь для Word. Выберите другую папку или более короткое имя.')
     return target
 
 def copy_bounded(source,target,limit=MAX_ATTACHMENT):

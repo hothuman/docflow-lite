@@ -141,6 +141,8 @@ def test_embedded_wizard_preview_commit_and_backup_restore(workshop, tmp_path, m
         idle(app, workspace)
         assert wizard.pages.currentIndex() == 2
         assert wizard.result_name.text() == 'Акт выполненных работ'
+        assert wizard.result_filename.text() == wizard._last_document.name
+        assert wizard.result_filename.text().startswith('Акт выполненных работ — Ремонт №')
         assert 'Версия 1' in wizard.result_info.text()
         saved = wizard._last_document
         assert saved.read_bytes() == prepared

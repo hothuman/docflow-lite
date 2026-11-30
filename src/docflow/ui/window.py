@@ -292,7 +292,7 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setMinimumSectionSize(62)
         rule_width = max(self.fontMetrics().horizontalAdvance(label) for label, _ in KINDS.values()) + 52
-        for column, width in ((0, 158), (2, max(115, rule_width)), (3, 112)):
+        for column, width in ((0, 158), (2, max(140, rule_width)), (3, 112)):
             header.resizeSection(column, width)
         self.mapping_table.verticalHeader().hide()
         body.addWidget(self.mapping_table, 1)

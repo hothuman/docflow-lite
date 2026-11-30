@@ -247,6 +247,10 @@ class ServiceDocumentWizard(QWidget):
         self.result_info = text('')
         self.result_name.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         content.addWidget(self.result_name)
+        self.result_filename = text('', 'muted')
+        self.result_filename.setAccessibleName('Имя файла Word')
+        self.result_filename.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        content.addWidget(self.result_filename)
         content.addWidget(self.result_info)
         self._result_actions(content, self._result)
         layout.addWidget(frame)
@@ -542,7 +546,8 @@ class ServiceDocumentWizard(QWidget):
             self._last_document = path
             self.result_row = next(row for row in snapshot['generated_documents'] if Path(row['path']).name == path.name)
             row = self.result_row
-            self.result_name.setText(path.name)
+            self.result_name.setText(KINDS[row['kind']])
+            self.result_filename.setText(path.name)
             self.result_info.setText(f"Версия {row['version']} · {date_text(row['created_at'])}")
             self.prepared = None
             self._preview_copy = None
