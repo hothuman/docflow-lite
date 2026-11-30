@@ -260,7 +260,7 @@ class EstimatesPanel(QWidget):
         self.line_detail=text('','muted');layout.addWidget(self.line_detail)
         self.lines.selectionModel().currentRowChanged.connect(self.show_line)
         self.costs=text('','section');layout.addWidget(self.costs)
-        self.mode.currentChanged.connect(self.show_content)
+        self.mode.currentIndexChanged.connect(self.show_content)
         self.snapshot=None
 
     def install(self,s):
