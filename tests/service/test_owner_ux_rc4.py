@@ -82,6 +82,13 @@ def test_bulk_select_skips_matches_and_manual_selection_requires_confirmation(jo
     idle(app, workspace)
     page = workspace.current_page
     assert 'В ремонте уже есть: Замена Ротора' in page.lines.item(0).text()
+    window.resize(560, 320)
+    app.processEvents()
+    assert page.scroll.verticalScrollBar().maximum() > 0
+    assert page.lines.height() >= 90
+    page.scroll.ensureWidgetVisible(page.apply)
+    pos = page.apply.mapToGlobal(page.apply.rect().center())
+    assert page.scroll.viewport().rect().contains(page.scroll.viewport().mapFromGlobal(pos))
     page.all.click()
     assert page.checked_ids() == ['seal']
     assert '100,00 ₽' in page.total.text()
@@ -155,6 +162,7 @@ def test_calendar_keyboard_labels_navigation_and_date_entry(journal):
         assert grid.viewport().width() >= 7 * (calendar.fontMetrics().horizontalAdvance('30') + 10)
         next_month = calendar.findChild(QToolButton, 'qt_calendar_nextmonth')
         assert next_month.accessibleName() == 'Следующий месяц'
+        assert next_month.text() == '›'
         next_month.click()
         assert calendar.monthShown() == 12
         calendar.activated.emit(QDate(2026, 12, 1))
@@ -191,6 +199,8 @@ def test_field_errors_clear_after_relevant_edit_and_completed_repair_offers_docu
     editor = workspace.current_page
     assert 'уже выдано' in editor.state_hint.text()
     assert editor.next_button.text() == 'К документам ремонта'
+    editor.show_checklist.setChecked(True)
+    assert editor.checklist.isVisible()
     editor.next_button.click()
     assert editor.tabs.is_section('Документы')
     editor.tabs.show_section('Работы')

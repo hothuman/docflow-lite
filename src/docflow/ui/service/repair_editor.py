@@ -300,7 +300,7 @@ class RepairEditor:
             elif status == 'ready':
                 stage_hint = 'Ремонт готов. Перед передачей проверьте расчёты и сведения о выдаче.'
             self.state_hint.setText(stage_hint)
-            self.checklist.setVisible(overview and not terminal and self.show_checklist.isChecked())
+            self.checklist.setVisible(overview and self.show_checklist.isChecked())
             label=('Продолжить · Диагностика','Продолжить · Смета','Продолжить · Работы','Продолжить · Выдача',
                    'Оборудование передано' if self.snapshot['repair']['status'] == 'issued' else
                    'Выдать оборудование')[stage]

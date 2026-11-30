@@ -1,7 +1,7 @@
 """Review an approved estimate before recording confirmed actual positions."""
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QComboBox, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QListWidget, QListWidgetItem, QScrollArea, QVBoxLayout, QWidget
 
 from ...service.estimates import preview_estimate_transfer, transfer_estimate_items
 from ...service.finance import ITEM_KINDS
@@ -19,7 +19,15 @@ class EstimateTransferPage(QWidget):
         self.editor = editor
         self.workspace = editor.workspace
         self.preview = None
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setAccessibleName('Перенос фактических позиций')
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        self.scroll.setWidget(body)
+        outer.addWidget(self.scroll)
         layout.addWidget(text('Отметьте только фактически выполненные работы и использованные материалы.', 'coreSectionTitle'))
         layout.addWidget(text('Подтверждённые позиции войдут в фактическую стоимость и расчёт остатка. Смета, скидка, оплаты и статус сохранятся.', 'muted'))
         self.versions = QComboBox()

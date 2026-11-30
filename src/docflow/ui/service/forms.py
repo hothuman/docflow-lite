@@ -49,12 +49,17 @@ class DateField(QLineEdit):
         grid = calendar.findChild(QTableView, 'qt_calendar_calendarview')
         if grid:
             grid.setTextElideMode(Qt.TextElideMode.ElideNone)
-        for key, title in (('prevmonth', 'Предыдущий месяц'), ('nextmonth', 'Следующий месяц'),
-                           ('monthbutton', 'Выбрать месяц'), ('yearbutton', 'Указать год')):
+        navigation = (('prevmonth', 'Предыдущий месяц', '‹'), ('nextmonth', 'Следующий месяц', '›'),
+                      ('monthbutton', 'Выбрать месяц', ''), ('yearbutton', 'Указать год', ''))
+        for key, title, glyph in navigation:
             button = calendar.findChild(QToolButton, f'qt_calendar_{key}')
             if button:
                 button.setAccessibleName(title)
                 button.setToolTip(title)
+                if glyph:
+                    button.setArrowType(Qt.ArrowType.NoArrow)
+                    button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+                    button.setText(glyph)
         parsed=QDate.fromString(self.storage_text(),Qt.DateFormat.ISODate)
         calendar.setSelectedDate(parsed if parsed.isValid() else QDate.currentDate())
         def choose(date):

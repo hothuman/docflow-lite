@@ -128,6 +128,8 @@ QCalendarWidget#docflowCalendar QTableView::item {padding:0;}
 QCalendarWidget#docflowCalendar QTableView::item:selected {background:@accent@;color:@accentText@;}
 QCalendarWidget#docflowCalendar QToolButton {min-height:26px;color:@text@;}
 QCalendarWidget#docflowCalendar QToolButton:focus {border:1px solid @focus@;}
+QCalendarWidget#docflowCalendar QToolButton#qt_calendar_prevmonth,
+QCalendarWidget#docflowCalendar QToolButton#qt_calendar_nextmonth {min-width:30px;font-size:22px;}
 QTableView[denseLedger="true"]::item {padding:3px 6px;}
 QMenu {background:@raised@;color:@text@;border:1px solid @border@;}
 QMenu::item {padding:8px 12px;}
