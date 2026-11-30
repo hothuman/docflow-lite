@@ -3,7 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 from PySide6.QtCore import QUrl,Qt
 from PySide6.QtGui import QImageReader,QPixmap,QDesktopServices
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QTabWidget,QLineEdit,QPlainTextEdit,QComboBox,QScrollArea,QWidget,QFileDialog,QInputDialog,QMessageBox,QCheckBox,QFrame,QSizePolicy,QMenu,QPushButton)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QBoxLayout,QFormLayout,QLabel,QTabWidget,QLineEdit,QPlainTextEdit,QComboBox,QScrollArea,QWidget,QFileDialog,QInputDialog,QMessageBox,QCheckBox,QFrame,QSizePolicy,QMenu,QPushButton)
 from ...service.validation import ServiceError, money, rub
 from ...service.statuses import STATUSES,APPROVALS
 from ...service.documents import KINDS,generate_document
@@ -61,7 +61,7 @@ class RepairEditor:
         self.summary=QLabel();self.summary.setWordWrap(True);self.summary.setObjectName('muted');passport_layout.insertWidget(2,self.summary);self.overview_layout.addWidget(passport)
         self.finance_strip=QWidget()
         self.finance_strip.setObjectName('repairFinance')
-        finance=FlowLayout()
+        finance=FlowLayout(spacing=16)
         self.finance_strip.setLayout(finance)
         self.finance_values={}
         self.finance_titles={'total':'Стоимость','paid':'Оплачено','balance':'Остаток'}
@@ -102,7 +102,9 @@ class RepairEditor:
                 form.addRow('Работы из источника',self.source_works);self._source_works_form=form
         if self.embedded:
             metric_panel, metrics = section(role='serviceContext')
-            row = FlowLayout();metrics.addLayout(row)
+            self.agreement_layout = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+            self.agreement_layout.setSpacing(8)
+            metrics.addLayout(self.agreement_layout)
             self.agreement_metrics = []
             for title in ('Сумма сметы', 'Ответ по версии', 'Следующий шаг'):
                 tile, body = section(role='coreCount')
@@ -111,7 +113,7 @@ class RepairEditor:
                 value.setAccessibleName(title)
                 body.addWidget(value)
                 self.agreement_metrics.append(value)
-                row.addWidget(tile)
+                self.agreement_layout.addWidget(tile,1)
             body = agreement_page.widget().layout()
             body.insertWidget(0, metric_panel)
             body.insertWidget(1, text('Общий ответ по ремонту', 'section'))
@@ -990,6 +992,10 @@ class RepairEditor:
         super().resizeEvent(event)
         if hasattr(self,'identity'):self.identity.setMinimumHeight(self.identity.fontMetrics().lineSpacing()*2+4)
         if self.embedded and hasattr(self,'overview'):
+            if hasattr(self,'agreement_layout'):
+                direction=(QBoxLayout.Direction.LeftToRight if event.size().width()>=640
+                           else QBoxLayout.Direction.TopToBottom)
+                self.agreement_layout.setDirection(direction)
             pinned=event.size().height()>=650
             visible=not self.overview.isHidden()
             if pinned and self.overview.parentWidget() is not self:

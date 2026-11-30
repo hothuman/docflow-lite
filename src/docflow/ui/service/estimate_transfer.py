@@ -31,6 +31,7 @@ class EstimateTransferPage(QWidget):
         self.lines = QListWidget()
         self.lines.setAccessibleName('Позиции для переноса')
         self.lines.setWordWrap(True)
+        self.lines.setMinimumHeight(90)
         layout.addWidget(self.lines, 1)
         bar = ActionBar()
         self.all = button(bar,'Отметить все',lambda:self.mark_all(True))
@@ -42,6 +43,7 @@ class EstimateTransferPage(QWidget):
         self.apply = button(bar,'Подтвердить фактические позиции',self.apply_selection,primary=True)
         button(bar,'Вернуться к работам',self.workspace.back_page)
         layout.addWidget(bar)
+        layout.addStretch(1)
         self.versions.currentIndexChanged.connect(self.load)
         self.lines.itemChanged.connect(self.sync)
         self.load()
@@ -68,6 +70,7 @@ class EstimateTransferPage(QWidget):
                     item.setCheckState(Qt.CheckState.Unchecked)
                     self.lines.addItem(item)
             existing = (' Сверьте позиции с уже внесёнными расходами.' if self.editor.snapshot['repair_items'] else '')
+            self.lines.setMaximumHeight(min(380,max(94,45*len(data['lines'])+12)))
             self.note.setText(f"Доступно: {len(data['lines'])}. Уже перенесены или требуют цены: {data['unavailable']}."+existing)
             self.sync()
         self.workspace.run(lambda:preview_estimate_transfer(self.editor.store,self.editor.key,version),
