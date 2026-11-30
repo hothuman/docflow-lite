@@ -25,8 +25,8 @@ from docx.shared import Inches, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from ..templates import Template, TOKEN, paragraph_nodes, W, parse, STORY
-from ..safety import check_archive
-from .attachments import safe_path, attachment_path, digest
+from ..safety import check_archive, safe_name
+from .attachments import WINDOWS_PATH_LIMIT, attachment_path, digest, safe_path, windows_path_length
 from .finance import ITEM_KINDS
 from .validation import ServiceError, rub, now, text
 from .statuses import STATUSES
@@ -38,6 +38,30 @@ KINDS = {
     'handover':'Передача оборудования', 'estimate_preliminary':'Предварительная смета',
     'estimate_final':'Окончательная смета', 'warranty':'Гарантийный талон',
 }
+def document_filename(kind, repair_number, created_at, version):
+    title = 'Акт передачи' if kind == 'handover' else KINDS[kind]
+    day = datetime.fromisoformat(created_at).strftime('%d.%m.%Y')
+    number = safe_name(repair_number, 'без номера')[:36].rstrip(' .')
+    return f'{title} — Ремонт №{number} — {day} — v{version:02d}.docx'
+
+
+def open_document_destination(folder, kind, repair_number, created_at, version):
+    filename = Path(document_filename(kind, repair_number, created_at, version))
+    title = 'Акт передачи' if kind == 'handover' else KINDS[kind]
+    for attempt in range(1, 101):
+        suffix = f' ({attempt})' if attempt > 1 else ''
+        target = safe_path(folder, filename.stem + suffix + '.docx')
+        if windows_path_length(target) > WINDOWS_PATH_LIMIT:
+            target = safe_path(folder, f'{title} — v{version:02d}{suffix}.docx')
+        if windows_path_length(target) > WINDOWS_PATH_LIMIT:
+            raise ServiceError('Путь к документу слишком длинный. Откройте проект из папки с более коротким путём.')
+        try:
+            return target, target.open('xb')
+        except FileExistsError:
+            continue
+    raise ServiceError('В папке документов уже есть файлы с такими именами. Выберите другую папку проекта.')
+
+
 MARKER = re.compile(r'\[\[items:(work|part|delivery|other|history)\]\]')
 ITEM_FIELDS = {'item_no','item_name','item_description','item_quantity','item_unit','item_price','item_total','item_kind','item_index'}
 ALIASES = {'n':'item_no','name':'item_name','qty':'item_quantity','unit':'item_unit','price':'item_price','sum':'item_total'}
@@ -467,8 +491,8 @@ def save_prepared_document(store, prepared):
         target=None; created=False; installed_template=None
         try:
             with store.db.connection(True) as db:
-                current=db.execute('SELECT revision FROM repair_orders WHERE id=?',(repair_id,)).fetchone()
-                if current is None or (not metadata['estimate_id'] and current[0]!=prepared.repair_revision):
+                current=db.execute('SELECT revision,number FROM repair_orders WHERE id=?',(repair_id,)).fetchone()
+                if current is None or (not metadata['estimate_id'] and current['revision']!=prepared.repair_revision):
                     raise ServiceError('Карточка изменилась. Обновите предпросмотр и повторите создание документа.')
                 if prepared.stock_template is not None:
                     create_templates(safe_path(store.root,'templates/default-v6'),modern=True)
@@ -485,11 +509,16 @@ def save_prepared_document(store, prepared):
                         with stream:
                             stream.write(prepared.stock_template)
                 version=db.execute('SELECT COALESCE(MAX(version),0)+1 FROM generated_documents WHERE repair_id=? AND kind=?',(repair_id,kind)).fetchone()[0]
-                relative=f'generated/{repair_id}/{kind}-v{version:03d}-{uuid4().hex[:8]}.docx'
-                target=safe_path(store.root,relative); target.parent.mkdir(parents=True,exist_ok=True)
-                with target.open('xb') as f: created=True; f.write(prepared.rendered)
+                created_at = now()
+                folder = safe_path(store.root, f'generated/{repair_id}')
+                folder.mkdir(parents=True,exist_ok=True)
+                target, stream = open_document_destination(folder, kind, current['number'], created_at, version)
+                created=True
+                with stream:
+                    stream.write(prepared.rendered)
+                relative = target.relative_to(store.root).as_posix()
                 db.execute('INSERT INTO generated_documents(id,repair_id,kind,version,created_at,path,sha256,template,metadata_json) VALUES(?,?,?,?,?,?,?,?,?)',
-                           (uuid4().hex,repair_id,kind,version,now(),relative,digest(target),prepared.template_name,prepared.metadata))
+                           (uuid4().hex,repair_id,kind,version,created_at,relative,digest(target),prepared.template_name,prepared.metadata))
                 store.audit(db,'document',repair_id,'generate',kind+':'+str(version))
         except Exception:
             if created: target.unlink(missing_ok=True)

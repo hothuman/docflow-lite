@@ -14,7 +14,9 @@ from ..flow import ActionBar, FlowLayout
 from ..widgets import section, text
 from .navigation import RepairNavigation
 from .widgets import Grid,button,confirm
-from .document_actions import open_for_printing
+from .document_actions import choose_document_copy, open_for_printing
+
+TERMINAL_REPAIR_STATUSES = ('issued', 'closed', 'cancelled', 'historical')
 
 BUSINESS_TEXT_FIELDS = ('complaint','accessories','condition','defects','plan','notes','approval_note','issued_accessories','handover')
 
@@ -254,7 +256,9 @@ class RepairEditor:
     def next_step(self):
         stage=self.tabs.currentIndex()
         if self.embedded:
-            if stage==4:
+            if self.snapshot['repair']['status'] in TERMINAL_REPAIR_STATUSES:
+                self.tabs.show_section('Документы')
+            elif stage==4:
                 self.issue()
             else:self.tabs.show_section(('Дефектовка','Сметы','Работы','Статус и история')[stage])
             return
@@ -264,7 +268,9 @@ class RepairEditor:
         else:self.tabs.show_section(('Дефектовка','Сметы','Работы','Документы')[stage])
     def update_step_actions(self,*args):
         if not hasattr(self,'next_button'):return
-        stage=self.tabs.currentIndex();terminal=self.snapshot['repair']['status'] in ('issued','closed','cancelled','historical')
+        stage = self.tabs.currentIndex()
+        status = self.snapshot['repair']['status']
+        terminal = status in TERMINAL_REPAIR_STATUSES
         label=('Диагностика →','Смета →','Работы →','К выдаче →','Документы' if terminal else 'Выдать аппарат')[stage]
         if self.embedded:
             overview=stage==0
@@ -281,18 +287,27 @@ class RepairEditor:
                 self.update_agreement()
             self.compact_status.show()
             self.state_frame.setVisible(stage < 4 and not self.tabs.is_section('Согласование'))
-            self.state_hint.setText((
+            stage_hint = (
                 'Дальше · Заполните сведения о приёмке и откройте диагностику.',
                 'Дальше · Запишите причину и план, затем откройте смету.',
                 'Дальше · Сохраните версию и зафиксируйте ответ заказчика по ней.',
                 'Дальше · Запишите фактические позиции и оплаты, затем проверьте выдачу.',
-            )[stage] if stage < 4 else '')
-            self.checklist.setVisible(overview and self.show_checklist.isChecked())
+            )[stage] if stage < 4 else ''
+            if terminal:
+                stage_hint = ('Оборудование уже выдано. Можно открыть документы и уточнить сохранённые сведения.'
+                              if status in ('issued', 'closed') else
+                              'Обращение завершено. Сохранённые сведения и документы доступны.')
+            elif status == 'ready':
+                stage_hint = 'Ремонт готов. Перед передачей проверьте расчёты и сведения о выдаче.'
+            self.state_hint.setText(stage_hint)
+            self.checklist.setVisible(overview and not terminal and self.show_checklist.isChecked())
             label=('Продолжить · Диагностика','Продолжить · Смета','Продолжить · Работы','Продолжить · Выдача',
                    'Оборудование передано' if self.snapshot['repair']['status'] == 'issued' else
                    'Выдать оборудование')[stage]
             quote=self.selected_quote_for_response() if self.tabs.is_section('Согласование') else None
-            contextual = stage in (0,1,4) or bool(quote and quote['state']=='approved')
+            if terminal:
+                label = 'К документам ремонта'
+            contextual = not terminal and (stage in (0,1,4) or bool(quote and quote['state']=='approved'))
             style = 'primary' if contextual else ''
             if self.next_button.objectName()!=style:
                 self.next_button.setObjectName(style)
@@ -300,8 +315,10 @@ class RepairEditor:
                 self.next_button.style().polish(self.next_button)
         self.next_button.setText(label);self.next_button.setAccessibleName(label)
         self.next_button.setProperty('stage',stage)
-        self.next_button.setEnabled(not (self.embedded and stage==4 and terminal))
-        help_text='Открывает следующий этап карточки.' if stage<4 else 'Проверяет данные и запрашивает подтверждение выдачи.'
+        self.next_button.setEnabled(True)
+        help_text = ('Открывает документы этого ремонта.' if terminal and (self.embedded or stage == 4)
+                     else 'Открывает следующий этап карточки.' if stage < 4
+                     else 'Проверяет данные и запрашивает подтверждение выдачи.')
         self.next_button.setToolTip(help_text);self.next_button.setAccessibleDescription(help_text)
     def toggle_checklist(self, visible):
         if visible:
@@ -332,7 +349,8 @@ class RepairEditor:
         ready=quote and quote['state']=='approved'
         values=(rub(quote['total']) if quote else 'Нет версии',
                 STATES[quote['state']] if quote else 'Ответ не записан',
-                'Фактические работы' if ready else 'Записать ответ' if quote else 'Сохранить смету')
+                'Документы ремонта' if self.snapshot['repair']['status'] in TERMINAL_REPAIR_STATUSES
+                else 'Фактические работы' if ready else 'Записать ответ' if quote else 'Сохранить смету')
         for label,value in zip(self.agreement_metrics,values):
             label.setText(value)
         self.record_version_response.setEnabled(quote is not None)
@@ -571,6 +589,9 @@ class RepairEditor:
         w.setAccessibleName(label);w.setMinimumWidth(0)
         if self.embedded:w.setMaximumWidth({'date':180,'text':300}.get(kind,760) if isinstance(kind,str) else 480)
         form.addRow(label,w);self.fields[key]=w
+        form.labelForField(w).setBuddy(w)
+        signal = w.currentIndexChanged if isinstance(w, QComboBox) else w.textChanged
+        signal.connect(lambda *_: self.clear_save_error(w))
     def _sync_draft_actions(self):
         if self.embedded:
             visible = self.dirty or not self.tabs.is_section('Документы')
@@ -743,6 +764,11 @@ class RepairEditor:
             if after:after()
         self.dirty_label.setText('Сохранение…')
         self.workspace.run(work,done,'Сохраняю ремонт…',on_error=self.show_save_error,inline_error=self.embedded)
+
+    def clear_save_error(self, field):
+        if self.embedded and field.property('validationIssue'):
+            self.mark_invalid(field, False)
+            self.save_error.hide()
 
     @staticmethod
     def mark_invalid(field, invalid):
@@ -1023,7 +1049,7 @@ class RepairEditor:
     def export_document(self):
         row=self.selected('documents')
         if not row:return
-        path,_=QFileDialog.getSaveFileName(self,'Копия документа',Path(row['path']).name,'Word (*.docx)')
+        path = choose_document_copy(self, row, self.snapshot['repair']['number'])
         if not path:return
         s=self.store
         self.workspace.run(lambda:export_file(s,row['id'],path,True),lambda _:QMessageBox.information(self,'Документ','Копия сохранена'))

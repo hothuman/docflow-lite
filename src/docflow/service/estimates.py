@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+from decimal import Decimal
 import json
 from pathlib import Path
 from uuid import uuid4
@@ -199,15 +200,39 @@ def _transfer_lines(connection, repair_id, estimate_id):
     return estimate, [line for line in lines if line['id'] not in copied and line.get('price_known', True)]
 
 
+def _possible_duplicates(connection, repair_id, lines):
+    def normalized(value):
+        return ' '.join(value.casefold().split())
+
+    def fingerprint(line):
+        return (line['kind'], normalized(line['name']), Decimal(line['quantity']),
+                normalized(line['unit']), line['price_cents'])
+
+    existing = {}
+    for row in connection.execute(
+        'SELECT * FROM repair_items WHERE repair_id=? AND price_known=1 ORDER BY position,rowid',
+        (repair_id,),
+    ):
+        existing.setdefault(fingerprint(row), []).append(dict(row))
+    matches = {}
+    for line in lines:
+        found = existing.get(fingerprint(line))
+        if found:
+            matches[line['id']] = found
+    return matches
+
+
 def preview_estimate_transfer(store, repair_id, estimate_id):
     with store.db.connection() as connection:
         estimate, lines = _transfer_lines(connection, repair_id, estimate_id)
         repair = store.require(connection, 'repair_orders', repair_id)
         return {'lines': lines, 'revision': repair['revision'],
+                'matches': _possible_duplicates(connection, repair_id, lines),
                 'unavailable': len(estimate['payload']['lines']) - len(lines)}
 
 
-def transfer_estimate_items(store, repair_id, estimate_id, line_ids, expected_revision):
+def transfer_estimate_items(store, repair_id, estimate_id, line_ids, expected_revision, *,
+                            confirmed_duplicates=()):
     """Copy confirmed actual positions and log their provenance in one transaction."""
     if not line_ids or len(line_ids) != len(set(line_ids)):
         raise ServiceError('Выберите одну или несколько позиций без повторов')
@@ -220,6 +245,9 @@ def transfer_estimate_items(store, repair_id, estimate_id, line_ids, expected_re
         lines = [line for line in available if line['id'] in chosen]
         if len(lines) != len(chosen):
             raise ServiceError('Часть позиций уже перенесена или требует уточнения цены. Откройте перенос заново.')
+        duplicates = _possible_duplicates(c, repair_id, lines)
+        if set(confirmed_duplicates) != duplicates.keys():
+            raise ServiceError('Есть совпадения с фактическими позициями. Сверьте их и явно подтвердите отдельные работы.')
         position = c.execute('SELECT COALESCE(MAX(position),-1)+1 FROM repair_items WHERE repair_id=?',
                              (repair_id,)).fetchone()[0]
         for offset, line in enumerate(lines):
@@ -230,6 +258,9 @@ def transfer_estimate_items(store, repair_id, estimate_id, line_ids, expected_re
                        line['unit'], line['price_cents'], line['total_cents'], position + offset, line['notes']))
             store.audit(c, 'estimate_transfer', repair_id, 'copy', line['id'])
             store.audit(c, 'item', key, 'from_estimate', canonical({'estimate_id': estimate['id'], 'line_id': line['id']}))
+            if line['id'] in duplicates:
+                store.audit(c, 'item', key, 'confirmed_separate_item',
+                            canonical([row['id'] for row in duplicates[line['id']]]))
         store._check_items(c, repair_id)
         store._touch(c, repair_id)
     return len(lines)

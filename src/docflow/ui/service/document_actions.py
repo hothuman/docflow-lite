@@ -14,13 +14,20 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QLineEdit, QMe
 from ...service.attachments import attachment_path, export_file
 from ...service.document_fields import FIELDS
 from ...service.document_readiness import assess
-from ...service.documents import KINDS, prepare_document, save_prepared_document
+from ...service.documents import KINDS, document_filename, prepare_document, save_prepared_document
 from ...templates import Template
 from ..flow import ActionBar
 from ..widgets import paper, section, text
 from .images import ImagesPanel
 from .presentation import date_text
 from .widgets import Grid, button
+
+
+def choose_document_copy(parent, row, repair_number):
+    suggested = document_filename(row['kind'], repair_number, row['created_at'], row['version'])
+    path, _ = QFileDialog.getSaveFileName(parent, 'Сохранить отдельную копию', suggested,
+                                          'Word (*.docx)', options=QFileDialog.Option.DontConfirmOverwrite)
+    return path
 
 
 def open_for_printing(parent, path):
@@ -535,7 +542,7 @@ class ServiceDocumentWizard(QWidget):
             self._last_document = path
             self.result_row = next(row for row in snapshot['generated_documents'] if Path(row['path']).name == path.name)
             row = self.result_row
-            self.result_name.setText(KINDS[row['kind']])
+            self.result_name.setText(path.name)
             self.result_info.setText(f"Версия {row['version']} · {date_text(row['created_at'])}")
             self.prepared = None
             self._preview_copy = None
@@ -589,7 +596,7 @@ class ServiceDocumentWizard(QWidget):
     def _export(self, row):
         if not row:
             return
-        path, _ = QFileDialog.getSaveFileName(self, 'Сохранить отдельную копию', Path(row['path']).name, 'Word (*.docx)')
+        path = choose_document_copy(self, row, self.editor.snapshot['repair']['number'])
         if path:
             self.workspace.run(lambda: export_file(self.store,row['id'],path,True),
                                lambda result: self._notice('Копия сохранена: ' + result.name),

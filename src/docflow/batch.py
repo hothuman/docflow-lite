@@ -36,6 +36,16 @@ class BatchResult:
     files: tuple[str, ...] = ()
 
 
+def row_folder_name(row_number: int, label: str) -> str:
+    return f"row_{row_number:04d}_{safe_name(label)}"
+
+
+def document_filename(index: int, stem: str) -> str:
+    name = safe_name(stem)
+    prefix = f"{index:02d}_"
+    return (name if name.startswith(prefix) else prefix + name) + ".docx"
+
+
 def prepare(profile: Profile) -> Prepared:
     if not 1 <= len(profile.templates) <= 20:
         raise DocFlowError("Выберите от 1 до 20 шаблонов")
@@ -65,7 +75,7 @@ def generate(prepared: Prepared, output: Path | str, progress: Callable[[int, in
             check_cancelled()
             values, row_issues = values_for(record, prepared.profile.mapping, prepared.profile.rules)
             label = record.values.get(prepared.profile.name_column, "")
-            row_name = f"row_{record.row_number:04d}_{safe_name(label)}"
+            row_name = row_folder_name(record.row_number, label)
             row_dir = staging / row_name
             row_files = []
             if not row_issues:
@@ -73,7 +83,7 @@ def generate(prepared: Prepared, output: Path | str, progress: Callable[[int, in
                 try:
                     for n, template in enumerate(prepared.templates, 1):
                         check_cancelled()
-                        filename = f"{n:02d}_{safe_name(template.path.stem)}.docx"
+                        filename = document_filename(n, template.path.stem)
                         target = row_dir / filename
                         with target.open("xb") as f:
                             f.write(template.render(values))

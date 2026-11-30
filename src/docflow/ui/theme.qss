@@ -124,6 +124,11 @@ QMessageBox {background:@surface@;}
 QDialogButtonBox,QToolBar {background:transparent;border:0;}
 QTableView[compactMoney="true"]::item {padding-left:2px;padding-right:2px;}
 QGroupBox {margin-top:12px;padding:12px;}
+QCalendarWidget#docflowCalendar QTableView::item {padding:0;}
+QCalendarWidget#docflowCalendar QTableView::item:selected {background:@accent@;color:@accentText@;}
+QCalendarWidget#docflowCalendar QToolButton {min-height:26px;color:@text@;}
+QCalendarWidget#docflowCalendar QToolButton:focus {border:1px solid @focus@;}
+QTableView[denseLedger="true"]::item {padding:3px 6px;}
 QMenu {background:@raised@;color:@text@;border:1px solid @border@;}
 QMenu::item {padding:8px 12px;}
 QMenu::item:selected {background:@selection@;}

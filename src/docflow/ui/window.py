@@ -30,7 +30,12 @@ from .widgets import card, icon, section, text
 from .mode_switch import ModeSwitch
 from .settings import preferences
 
-KINDS = {"Текст":"text", "Число ≥ 0":"number", "Email":"email", "Дата ГГГГ-ММ-ДД":"date"}
+KINDS = {
+    'text': ('Текст', 'Использовать значение как текст'),
+    'number': ('Число от 0', 'Число не меньше 0'),
+    'email': ('Эл. почта', 'Адрес электронной почты, например mail@example.org'),
+    'date': ('Дата', 'Дата в формате ГГГГ-ММ-ДД, например 2026-11-30'),
+}
 
 
 class TaskWorker(QThread):
@@ -286,7 +291,8 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setMinimumSectionSize(62)
-        for column, width in ((0, 158), (2, 110), (3, 112)):
+        rule_width = max(self.fontMetrics().horizontalAdvance(label) for label, _ in KINDS.values()) + 52
+        for column, width in ((0, 158), (2, max(115, rule_width)), (3, 112)):
             header.resizeSection(column, width)
         self.mapping_table.verticalHeader().hide()
         body.addWidget(self.mapping_table, 1)
@@ -595,8 +601,13 @@ class MainWindow(QMainWindow):
         def install(table):
             from .configuration import checkpoint
             checkpoint(self,internal=True)
+            folder_column = self.name_selector.currentText()
             mapping,rules=self.mapping();self.table=table;self.encoding=encoding;self.sheet=sheet
-            self.refresh(mapping,rules);self.status.setText(f'Таблица загружена: {len(table.records)} записей')
+            self.refresh(mapping,rules,folder_column)
+            message = f'Таблица загружена: {len(table.records)} записей'
+            if folder_column and folder_column not in table.headers:
+                message += f'. Столбец «{folder_column}» отсутствует. Выберите столбец для названий папок.'
+            self.status.setText(message)
         self._task(lambda:load_table(path,encoding=encoding,sheet=sheet),install,'Читаю и проверяю таблицу…')
 
     def select_templates(self):
@@ -679,9 +690,18 @@ class MainWindow(QMainWindow):
             proposed,_=suggestions((field,),headers)
             candidate=self._mapping_cache.get(field,proposed.get(field,''))
             column.setCurrentText(candidate if candidate in headers else '')
-            kind=QComboBox();kind.setAccessibleName('Правило для '+field)
-            for title,value in KINDS.items():kind.addItem(title,value)
+            kind = QComboBox()
+            kind.setAccessibleName('Правило для ' + field)
+            for value, (title, description) in KINDS.items():
+                kind.addItem(title, value)
+                kind.setItemData(kind.count() - 1, description, Qt.ItemDataRole.ToolTipRole)
+            def describe_rule(index, choice=kind):
+                description = choice.itemData(index, Qt.ItemDataRole.ToolTipRole) or ''
+                choice.setToolTip(description)
+                choice.setAccessibleDescription(description)
+            kind.currentIndexChanged.connect(describe_rule)
             rule=self._rules_cache.get(field,Rule());kind.setCurrentIndex(kind.findData(rule.kind))
+            describe_rule(kind.currentIndex())
             required=QCheckBox();required.setAccessibleName('Обязательное поле '+field);required.setChecked(rule.required)
             for col,widget in enumerate((column,kind,required),1):self.mapping_table.setCellWidget(row,col,widget)
             self.mapping_table.setRowHeight(row,46)
@@ -985,12 +1005,13 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def on_result(self,result:BatchResult):
-        from .core_workflow import issue_summary
+        from .core_workflow import show_report_page
         self._clear_notice()
         self.last_result=result;self.folder_btn.setEnabled(True);self.result_open_btn.setEnabled(True);self.report_btn.setEnabled(True)
         self.new_run_btn.setChecked(False)
-        self.result_report_btn.setChecked(False)
-        self.result_report.hide()
+        self.result_report_area.hide()
+        self.result_report_mapping = self.mapping()[0]
+        self.result_report_offset = 0
         self.result_counts.update_counts(result.documents, result.accepted, result.rejected)
         self.progress.setValue(100);self.progress_label.setText(f'Завершено: {result.total} / {result.total} записей')
         summary=f'Готово: {result.documents} DOCX · {result.accepted} записей обработано · {result.rejected} пропущено'
@@ -1003,9 +1024,9 @@ class MainWindow(QMainWindow):
             self.result_files.setCurrentIndex(self.result_files_model.index(0,0))
             rows_height = min(file_count, 8) * self.result_files.sizeHintForRow(0)
             self.result_files.setMaximumHeight(max(100, rows_height + 8))
-        message=(f'Всего записей: {result.total}\nСоздано DOCX: {result.documents}\nОбработано: {result.accepted}\nПропущено: {result.rejected}'
-                 f'\n\n{issue_summary(result.issues,self.mapping()[0])}\n\nПолные отчёты: report.json и report.csv')
-        self.report_text.setPlainText(message);self.result_report.setPlainText(message);self.tabs.setCurrentIndex(2);self.navigate(3,internal=True)
+        show_report_page(self)
+        self.report_text.setPlainText(self.result_report.toPlainText())
+        self.tabs.setCurrentIndex(2);self.navigate(3,internal=True)
         self.pages.widget(3).verticalScrollBar().setValue(0)
         if self.open_after.isChecked():self.open_result()
 
@@ -1025,7 +1046,17 @@ class MainWindow(QMainWindow):
         if self.last_result and not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.last_result.directory))):self.error('Система не смогла открыть папку. Скопируйте путь из раздела «Результат»')
 
     def open_report(self):
-        if self.last_result and not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.last_result.directory/'report.json'))):self.error('Система не смогла открыть отчёт. Он сохранён в папке результата')
+        if not self.last_result:
+            return
+        from .core_workflow import show_report_page
+        self.navigate(3, internal=True)
+        show_report_page(self)
+        self.result_report_area.show()
+        self.result_report.setFocus(Qt.FocusReason.OtherFocusReason)
+        page = self.pages.widget(3)
+        report = self.result_report
+        QTimer.singleShot(0, page, lambda: page.ensureWidgetVisible(report, 8, 8)
+                          if report.hasFocus() else None)
 
     def closeEvent(self,event):
         # Native Windows normally blocks an owner while its modal is active.

@@ -95,7 +95,7 @@ def test_core_validation_opens_each_error_in_its_source_cell(tmp_path):
         assert 'Строки с ошибками будут пропущены' in panel.heading.text()
         assert [metric.text() for metric in panel.counts.values] == ['2', '1']
         details = panel.report.toPlainText()
-        assert 'Строка 4 · Сумма (amount): Нужно конечное число не меньше нуля' in details
+        assert 'Строка 4 · Сумма (amount): Введите число не меньше 0' in details
         assert 'Строка 4 · Услуга (service): Обязательное поле пусто' in details
         QTest.keyClick(panel.first, Qt.Key.Key_Space)
         selected = window.source_table.currentIndex()
@@ -103,7 +103,7 @@ def test_core_validation_opens_each_error_in_its_source_cell(tmp_path):
         assert (selected.row(), selected.column()) == (2, 3)
         assert window.source_table.hasFocus()
         assert selected.data(Qt.ItemDataRole.ForegroundRole).name().upper() == COLORS['error']
-        assert 'не меньше нуля' in selected.data(Qt.ItemDataRole.AccessibleDescriptionRole)
+        assert 'не меньше 0' in selected.data(Qt.ItemDataRole.AccessibleDescriptionRole)
         assert 'Обязательное поле пусто' in window.source_issue.text()
 
         window.navigate(2)

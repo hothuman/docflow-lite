@@ -16,7 +16,7 @@ from .widgets import DataModel, DataView, RecordModel, labeled_input, paper, sec
 from .flow import ActionBar
 from .settings import load_widths, save_widths
 from .theme import COLORS
-from ..safety import safe_name
+from ..batch import document_filename, row_folder_name
 
 
 class CoreCounts(QWidget):
@@ -470,21 +470,70 @@ def build_result(w):
     w.new_run_btn.setCheckable(True)
     actions.addWidget(w.new_run_btn)
     body.addWidget(w.result_files)
-    w.result_report_btn = w.button('Обработанные и пропущенные строки',
-                                   lambda checked: w.result_report.setVisible(checked))
-    w.result_report_btn.setCheckable(True)
-    body.addWidget(w.result_report_btn, alignment=Qt.AlignmentFlag.AlignLeft)
     w.result_files.selectionModel().currentChanged.connect(
         lambda current, _: sync_result_actions(w))
     w.result_files.activated.connect(lambda _:w.open_result_file())
-    w.result_report=QTextBrowser();w.result_report.setMinimumHeight(100)
-    w.result_report.setAccessibleName('Обработанные и пропущенные строки')
-    w.result_report.setOpenExternalLinks(False);body.addWidget(w.result_report);w.result_report.hide()
+    w.result_report_area = QWidget()
+    report_layout = QVBoxLayout(w.result_report_area)
+    report_layout.setContentsMargins(0, 4, 0, 0)
+    report_layout.addWidget(text('Отчёт о создании документов', 'coreSectionTitle'))
+    w.result_report = QTextBrowser()
+    w.result_report.setMinimumHeight(145)
+    w.result_report.setAccessibleName('Отчёт о создании документов')
+    w.result_report.setOpenExternalLinks(False)
+    report_layout.addWidget(w.result_report)
+    actions = ActionBar()
+    w.previous_results = w.button('Предыдущие замечания', lambda: show_report_page(w, -1))
+    w.more_results = w.button('Следующие замечания', lambda: show_report_page(w, 1))
+    w.result_report_btn = w.button('Закрыть отчёт', lambda: close_report(w))
+    for button in (w.previous_results, w.more_results,
+                   w.button('Открыть папку результата', w.open_result, 'folder'), w.result_report_btn):
+        actions.addWidget(button)
+    report_layout.addWidget(actions)
+    w.result_report_area.hide()
+    body.addWidget(w.result_report_area)
+    w.result_report_offset = 0
+    w.result_report_mapping = {}
     layout.addWidget(w.options_card)
     layout.addStretch()
 
 
+def show_report_page(w, direction=0):
+    result = w.last_result
+    if not result:
+        return
+    page_size = 25
+    count = len(result.issues)
+    last = ((max(1, count) - 1) // page_size) * page_size
+    offset = max(0, min(last, w.result_report_offset + direction * page_size))
+    w.result_report_offset = offset
+    lines = [f'Обработано строк: {result.accepted} из {result.total}',
+             f'Создано DOCX: {result.documents}',
+             f'Пропущено строк: {result.rejected}', '']
+    group = result.issues[offset:offset + page_size]
+    if count:
+        lines.append(f'Замечания {offset + 1}–{offset + len(group)} из {count}')
+        lines.extend(issue_text(issue, w.result_report_mapping) for issue in group)
+    else:
+        lines.append('Пропущенных строк нет.')
+    lines.extend(('', 'Технические файлы report.csv и report.json сохранены в папке результата.'))
+    w.result_report.setPlainText('\n'.join(lines))
+    w.previous_results.setVisible(count > page_size)
+    w.more_results.setVisible(count > page_size)
+    w.previous_results.setEnabled(offset > 0)
+    w.more_results.setEnabled(offset < last)
+
+
+def close_report(w):
+    w.result_report_area.hide()
+    button = w.report_btn if w.report_btn.isVisible() else w.result_file_btn
+    button.setFocus(Qt.FocusReason.OtherFocusReason)
+
+
 def toggle_new_run(w, expanded):
+    if expanded and not w._busy:
+        w.progress.setValue(0)
+        w.progress_label.setText('Готово к новому запуску')
     w.update_readiness()
     if not expanded:
         w.new_run_btn.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -532,8 +581,13 @@ def update_folder_preview(w):
         w.folder_preview.clear()
         return
     record=w.table.records[0]
-    value=record.values.get(w.name_selector.currentText(),'')
-    w.folder_preview.setText(f'Пример папки: row_{record.row_number:04d}_{safe_name(value)}')
+    value = record.values.get(w.name_selector.currentText(), '')
+    folder = row_folder_name(record.row_number, value)
+    templates = w.active_templates()
+    example = f'Пример папки: {folder}'
+    if templates:
+        example += '\nПример файла: ' + document_filename(1, templates[0].path.stem)
+    w.folder_preview.setText(example)
 
 def readiness(w,valid,message):
     loaded=bool(w.table);w.empty_card.setVisible(not loaded);w.source_card.setVisible(loaded);w.result_card.setVisible(bool(w.last_result))

@@ -194,6 +194,8 @@ class ServiceWorkspace(QWidget):
         self._backup_result=None
         button(self.backup_result_actions,'Открыть расположение',lambda:self.open_local(self._backup_result) if self._backup_result else None)
         button(self.backup_result_actions,'К журналу ремонтов',self.finish_backup_notice)
+        self.dismiss_backup_result = button(self.backup_result_actions, 'Закрыть уведомление', self.dismiss_backup_notice)
+        self.tabs.currentChanged.connect(self.dismiss_backup_notice)
         self.backup_result_panel.hide()
         self._restored_target=None
         self.history_window=None
@@ -220,7 +222,13 @@ class ServiceWorkspace(QWidget):
     def current_page(self):
         return self.pages.current
 
+    def hideEvent(self, event):
+        self.dismiss_backup_notice()
+        super().hideEvent(event)
+
     def _page_changed(self):
+        if self.current_page is not None:
+            self.dismiss_backup_notice()
         self.tabs.setVisible(self.current_page is None)
         self._sync_project_header()
         self.section_picker.setVisible(not self.shell_navigation and self.width()<920 and self.current_page is None)
@@ -850,10 +858,11 @@ class ServiceWorkspace(QWidget):
     def export_document(self):
         row=self.selection('documents')
         if not row:return
-        path,_=QFileDialog.getSaveFileName(self,'Копия DOCX',Path(row['path']).name,'Word (*.docx)')
+        from .document_actions import choose_document_copy
+        path = choose_document_copy(self, row, row['number'])
         if not path:return
         s=self.store
-        self.run(lambda:export_file(s,row['id'],path,True),lambda _:self.message.setText('Копия сохранена: '+path))
+        self.run(lambda:export_file(s,row['id'],path,True),lambda saved:self.message.setText('Копия сохранена: '+str(saved)))
     def choose_project(self):
         if self.worker or self._project_busy:return False
         p=QFileDialog.getExistingDirectory(self,'Локальная папка проекта')
@@ -884,22 +893,25 @@ class ServiceWorkspace(QWidget):
         self.backup_result_folder.setToolTip(str(self._backup_result))
         self.backup_result_panel.show()
 
-    def finish_backup_notice(self):
+    def dismiss_backup_notice(self):
         self.backup_result_panel.hide()
-        self._backup_result=None
+        self._backup_result = None
+
+    def finish_backup_notice(self):
+        self.dismiss_backup_notice()
         self.tabs.setCurrentIndex(2)
 
     @needs_project
     def backup(self):
         from .backup_pages import CreateBackupPage
-        self.backup_result_panel.hide()
+        self.dismiss_backup_notice()
         page=CreateBackupPage(self)
         return self.push_page(page,page.windowTitle())
 
     def restore(self):
         if self.worker or self._project_busy:return False
         from .backup_pages import RestoreBackupPage
-        self.backup_result_panel.hide()
+        self.dismiss_backup_notice()
         page=RestoreBackupPage(self)
         return self.push_page(page,page.windowTitle())
     @needs_project
