@@ -4,7 +4,7 @@ import pytest
 from docx import Document
 from PySide6.QtCore import QDate, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCalendarWidget, QFileDialog, QTableView, QToolButton
+from PySide6.QtWidgets import QCalendarWidget, QFileDialog, QLineEdit, QSpinBox, QTableView, QToolButton
 
 from docflow.service.attachments import attachment_path, export_file
 from docflow.service.backup import create_backup, restore_backup
@@ -165,8 +165,19 @@ def test_calendar_keyboard_labels_navigation_and_date_entry(journal):
         assert next_month.text() == '›'
         next_month.click()
         assert calendar.monthShown() == 12
-        calendar.activated.emit(QDate(2026, 12, 1))
-        assert field.text() == '01.12.2026' and field.storage_text() == '2026-12-01'
+        year_button = calendar.findChild(QToolButton, 'qt_calendar_yearbutton')
+        assert year_button.accessibleName() == 'Указать год'
+        year_button.click()
+        year = calendar.findChild(QSpinBox, 'qt_calendar_yearedit')
+        year_input = year.findChild(QLineEdit)
+        assert year.isVisible()
+        year_input.selectAll()
+        QTest.keyClicks(year_input, '2028')
+        QTest.keyClick(year_input, Qt.Key.Key_Return)
+        assert calendar.isVisible() and calendar.yearShown() == 2028
+        assert field.storage_text() == '2026-11-30'
+        calendar.activated.emit(QDate(2028, 12, 1))
+        assert field.text() == '01.12.2028' and field.storage_text() == '2028-12-01'
         field.setText('03.12.2026')
         assert field.storage_text() == '2026-12-03'
     finally:

@@ -1,13 +1,31 @@
 """Small validated input dialogs; persistence is handled by the parent worker."""
 from datetime import datetime
-from PySide6.QtCore import QDate, QLocale, Qt
+from PySide6.QtCore import QDate, QEvent, QLocale, QObject, Qt
 from PySide6.QtGui import QColor, QTextCharFormat
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLabel,QSizePolicy,QCalendarWidget,QMenu,QWidgetAction,QToolButton,QTableView
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QLineEdit,QPlainTextEdit,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLabel,QSizePolicy,QCalendarWidget,QMenu,QWidgetAction,QToolButton,QTableView,QSpinBox
 
 def fit_dialog(dialog,width,height):
     dialog.setMinimumSize(420,300)
     available=dialog.screen().availableGeometry()
     dialog.resize(min(width,max(420,available.width()-40)),min(height,max(300,available.height()-60)))
+
+class _CalendarYearKeys(QObject):
+    """Commit the year selector without activating or closing the date popup."""
+    def __init__(self, calendar, editor, view):
+        super().__init__(editor)
+        self.calendar, self.editor, self.view = calendar, editor, view
+
+    def eventFilter(self, watched, event):
+        if (event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress)
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+            event.accept()
+            if event.type() == QEvent.Type.KeyPress:
+                self.editor.interpretText()
+                self.calendar.setCurrentPage(self.editor.value(), self.calendar.monthShown())
+                self.view.setFocus(Qt.FocusReason.OtherFocusReason)
+            return True
+        return super().eventFilter(watched, event)
+
 
 class DateField(QLineEdit):
     def __init__(self,value='',parent=None):
@@ -49,6 +67,12 @@ class DateField(QLineEdit):
         grid = calendar.findChild(QTableView, 'qt_calendar_calendarview')
         if grid:
             grid.setTextElideMode(Qt.TextElideMode.ElideNone)
+            year = calendar.findChild(QSpinBox, 'qt_calendar_yearedit')
+            if year:
+                year.setAccessibleName('Год календаря')
+                year_keys = _CalendarYearKeys(calendar, year, grid)
+                year.installEventFilter(year_keys)
+                year.lineEdit().installEventFilter(year_keys)
         navigation = (('prevmonth', 'Предыдущий месяц', '‹'), ('nextmonth', 'Следующий месяц', '›'),
                       ('monthbutton', 'Выбрать месяц', ''), ('yearbutton', 'Указать год', ''))
         for key, title, glyph in navigation:
