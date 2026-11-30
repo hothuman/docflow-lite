@@ -378,6 +378,9 @@ class RepairEditor:
         repair=self.snapshot['repair']
         if revision!=repair['revision'] or not repair.get('issued_at') or not repair.get('handover','').strip():
             return 'check'
+        current=self.values()
+        if any(current.get(field,'')!=repair.get(field,'') for field in ('issued_at','issued_accessories','handover')):
+            return 'check'
         return 'present'
 
     def update_handover_readiness(self):
@@ -405,7 +408,6 @@ class RepairEditor:
         if self.embedded:
             if self.snapshot['repair']['status'] in ('issued','closed','cancelled','historical'):return
             if self.fields['discount'].text()!=amount(self.snapshot['repair']['discount_cents']):
-                self.tabs.show_section('Финансы')
                 self.show_save_error('Сохраните или отмените изменение скидки. Затем вернитесь к выдаче и проверьте остаток.','discount')
                 return
             balance=self.snapshot['totals']['balance']
@@ -754,7 +756,9 @@ class RepairEditor:
         self.dirty_label.setText('Не сохранено')
         self.save_error.setText('Ошибка · '+error);self.save_error.show()
         normalized=error.casefold()
-        if field_name:key,section=field_name,'Приёмка' if field_name=='received_at' else 'Статус и история'
+        if field_name:
+            key=field_name
+            section={'received_at':'Приёмка','discount':'Финансы'}.get(field_name,'Статус и история')
         elif 'скидк' in normalized:key,section='discount','Финансы'
         elif 'дата приёмки' in normalized:key,section='received_at','Приёмка'
         else:return

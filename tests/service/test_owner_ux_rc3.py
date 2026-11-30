@@ -137,6 +137,10 @@ def test_owner_ui_transfer_handover_and_three_document_steps(journal,monkeypatch
     wizard.template_path.setText(str(saved))
     wizard.start('completion')
     assert not wizard.template_path.text()
+    assert editor.handover_document_status()=='present'
+    editor.fields['handover'].setPlainText('Другой учебный получатель')
+    assert editor.handover_document_status()=='check'
+    editor.fields['handover'].setPlainText('Учебный получатель')
     saved.rename(saved.with_suffix('.saved'))
     wizard.back_to_repair()
     assert editor.tabs.is_section('Статус и история')
