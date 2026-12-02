@@ -79,7 +79,7 @@ def test_context_selects_document_without_changing_saved_versions(journal, route
         if route == 'tab':
             editor.tabs.section_tabs[4].setCurrentIndex(1)
         else:
-            editor.next_button.click()
+            editor.handover_document_button.click()
     app.processEvents()
     capture(window, 'wizard-'+route)
     assert wizard.pages.currentIndex() == 0
@@ -92,10 +92,10 @@ def test_context_selects_document_without_changing_saved_versions(journal, route
     wizard.check_document()
     wizard.preview()
     idle(app, workspace)
-    assert wizard.pages.currentIndex() == 2
+    assert wizard.pages.currentIndex() == 1
     wizard._show(1)
     wizard._show(0)
-    wizard._show(5)
+    wizard._show(3)
     wizard._show(0)
     editor.tabs.section_tabs[4].setCurrentIndex(0)
     editor.tabs.section_tabs[4].setCurrentIndex(1)

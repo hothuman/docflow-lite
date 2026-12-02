@@ -7,6 +7,24 @@ from ..templates import parse,W
 from .validation import ServiceError,text,now
 
 MAX_ATTACHMENT=250*1024*1024
+WINDOWS_PATH_LIMIT = 259
+
+
+def windows_path_length(path):
+    # Windows counts UTF-16 code units, including both halves of astral characters.
+    return len(str(Path(path).absolute()).encode('utf-16-le')) // 2
+
+
+def docx_copy_target(path):
+    target = Path(path)
+    if not target.suffix:
+        target = target.with_name(target.name + '.docx')
+    if target.suffix.lower() != '.docx':
+        raise ServiceError('Укажите имя с расширением .docx')
+    if windows_path_length(target) > WINDOWS_PATH_LIMIT or (os.name != 'nt' and len(os.fsencode(target.name)) > 255):
+        raise ServiceError('Слишком длинный путь или имя для Word. Выберите другую папку или сократите имя.')
+    safe_path(target.absolute().parent, target.name)
+    return target
 
 def copy_bounded(source,target,limit=MAX_ATTACHMENT):
     """An exclusive bounded copy also handles a source growing during the read."""
@@ -130,9 +148,10 @@ def export_file(store,key,destination,document=False):
     """Exclusive, bounded export; a failed write leaves no partial user copy."""
     record=store.get('generated_documents' if document else 'attachments',key)
     source=attachment_path(store,key,document)
-    destination=Path(destination);created=False
+    destination = docx_copy_target(destination) if document else Path(destination)
+    created=False
     try:
-        copy_bounded(source,destination)
+        copy_bounded(source, destination)
         created=True
         if digest(destination)!=record['sha256']:
             raise ServiceError('Файл изменился во время копирования; копия отменена')

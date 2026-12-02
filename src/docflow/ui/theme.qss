@@ -1,4 +1,4 @@
-/* DocFlow Night Instrument a6. Every native workspace and dialog shares these tokens. */
+/* Shared Industrial Contrast A theme for windows and dialogues. */
 QWidget {font-family:"Segoe UI","DejaVu Sans";font-size:14px;color:@text@;background-color:@background@;}
 QMainWindow,QWidget#root,QWidget#work,QWidget#page,QDialog,QWizard,QWidget#servicePage {background:@background@;}
 QLabel {background:transparent;}
@@ -9,36 +9,67 @@ QLabel#section {font-size:15px;font-weight:600;}
 QLabel#muted,QLabel#version {color:@muted@;}
 QLabel#eyebrow {color:@muted@;font-family:"Consolas","DejaVu Sans Mono";font-size:12px;}
 QLabel#status {color:@muted@;padding:5px 0;}
+QLabel#operationNotice {color:@text@;background:@surface@;border-left:3px solid @info@;padding:5px 8px;}
+QLabel#operationNotice[isError="true"] {color:@error@;border-left-color:@error@;}
 QLabel#projectLocation {color:@muted@;font-size:13px;padding-bottom:4px;}
 QLabel#metric,QLabel#metricValue {font-size:25px;font-weight:650;color:@text@;}
 QLabel#ready {color:@success@;font-weight:600;}
 QLabel#error {color:@error@;}
-QFrame#card,QGroupBox {background:@surface@;border:1px solid @border@;border-radius:9px;}
-QFrame#metricCard {background:@surface@;border:1px solid @border@;border-top:2px solid @border@;border-radius:7px;}
-QFrame#queueRow {background:@raised@;border:0;border-left:2px solid @warning@;border-radius:4px;}
-QFrame#routeBar {background:@rail@;border:1px solid @border@;border-radius:7px;}
-QFrame#repairState {background:@rail@;border:1px solid @border@;border-left:3px solid @warning@;border-radius:6px;}
+QFrame#card,QGroupBox {background:@surface@;border:1px solid @border@;border-radius:2px;}
+QFrame#coreStart {background:@surface@;border:0;border-left:3px solid @accent@;border-radius:2px;}
+QFrame#coreSection,QFrame#coreResult {background:transparent;border:0;}
+QFrame#coreSubsection,QFrame#corePreviewWell {background:@surface@;border:0;border-radius:2px;}
+QFrame#serviceContext {background:@surface@;border:0;border-left:2px solid @border@;border-radius:2px;}
+QFrame#serviceRepairHint {background:transparent;border:0;}
+QLabel#serviceSelected {background:@surface@;color:@text@;padding:6px 9px;border-left:2px solid @accent@;}
+QTableView#serviceLedger {border:1px solid transparent;}
+QTableView#serviceLedger:focus {border:1px solid @focus@;}
+QTableView#serviceLedger::item:hover:!selected {background:@raised@;}
+QTableView#serviceLedger::item:selected {background:@journalSelection@;color:@text@;}
+QTableView#serviceLedger::item:selected:focus {border:1px solid @focus@;}
+QFrame#coreJourney {background:transparent;border-bottom:1px solid @border@;}
+QLabel#coreHeroTitle {font-size:33px;font-weight:700;color:@text@;}
+QLabel#coreLead {font-size:15px;color:@text@;}
+QLabel#coreSectionTitle {font-size:16px;font-weight:650;}
+QLabel#coreMeta {font-size:14px;font-weight:600;}
+QLabel#coreControlLabel {color:@muted@;font-size:13px;font-weight:600;}
+QFrame#coreCount {background:@surface@;border-radius:2px;}
+QLabel#coreCountCaption {color:@muted@;font-size:13px;}
+QLabel#coreCountValue,QLabel#coreCountGood,QLabel#coreCountBad {font-family:"Segoe UI","DejaVu Sans";font-size:21px;font-weight:700;}
+QLabel#coreCountGood {color:@success@;}
+QLabel#coreCountBad {color:@warning@;}
+QFrame#metricCard {background:@surface@;border:1px solid @border@;border-top:2px solid @border@;border-radius:2px;}
+QFrame#queueRow {background:@raised@;border:0;border-left:2px solid @warning@;border-radius:2px;}
+QFrame#routeBar {background:@rail@;border:1px solid @border@;border-radius:2px;}
+QFrame#repairState {background:@rail@;border:1px solid @border@;border-left:3px solid @warning@;border-radius:2px;}
 QWidget#repairFinance {background:transparent;}
 QLabel#repairAmount {font-weight:650;color:@text@;}
 QLabel#repairStatus {font-size:18px;font-weight:650;color:@warning@;}
+QLabel#repairStatus[tone="done"] {color:@success@;}
+QLabel#repairStatus[tone="normal"] {color:@text@;}
 QLabel#metricValue[debt="true"],QLabel#repairAmount[debt="true"] {color:@error@;}
 QLabel#workspaceBreadcrumb {color:@muted@;font-weight:600;}
-QFrame#coreValidation[severity="error"] {background:@surface@;border:1px solid @error@;border-left:3px solid @error@;border-radius:8px;}
-QFrame#coreValidation[severity="success"] {background:@surface@;border:1px solid @success@;border-radius:8px;}
+QFrame#coreValidation[severity="error"] {background:transparent;border-left:3px solid @error@;}
+QFrame#coreValidation[severity="success"] {background:transparent;border-left:3px solid @success@;}
+QFrame#coreValidation QTextBrowser,QTextBrowser#corePlainDetails {border:0;}
 QTableWidget#coreFieldMapping QComboBox[validationIssue="true"] {border-color:@error@;}
 QLabel#fieldError,QLabel#formError {color:@error@;font-weight:600;}
-QLabel#formError {background:@surface@;border:1px solid @error@;border-radius:6px;padding:7px;}
+QLabel#formError {background:@surface@;border:1px solid @error@;border-radius:2px;padding:7px;}
 QLabel#documentWarning {color:@warning@;border-left:3px solid @warning@;padding:6px;}
-QLabel#documentActionError,QLabel#documentReadinessError {color:@error@;border:1px solid @error@;border-left:3px solid @error@;border-radius:6px;padding:8px;}
+QLabel#documentActionError,QLabel#documentReadinessError {color:@error@;border:1px solid @error@;border-left:3px solid @error@;border-radius:2px;padding:8px;}
 QLineEdit[validationIssue="true"],QPlainTextEdit[validationIssue="true"],QComboBox[validationIssue="true"] {border:1px solid @error@;}
-QPushButton {background:@raised@;border:1px solid @border@;border-radius:6px;padding:9px 12px;min-height:18px;font-weight:500;}
-QPushButton:hover {background:#214348;border-color:@muted@;}
+QPushButton {background:@raised@;border:1px solid @border@;border-radius:2px;padding:9px 12px;min-height:18px;font-weight:500;}
+QPushButton:hover {background:@surface@;border-color:@muted@;}
 QPushButton:pressed {background:@selection@;}
 QPushButton:disabled {background:@surface@;border-color:@border@;color:@disabled@;}
 QPushButton#primary {background:@accent@;border-color:@accent@;color:@accentText@;font-weight:600;padding:12px;}
 QPushButton#primary:hover {background:@accentHover@;border-color:@accentHover@;}
-QPushButton#primary:pressed {background:#ABD679;}
+QPushButton#primary:focus {border:2px solid @accentText@;padding:11px;}
+QPushButton#primary:pressed {background:@pressed@;}
 QPushButton#primary:disabled {background:@raised@;border-color:@border@;color:@disabled@;}
+QPushButton#coreQuiet {background:transparent;border:1px solid transparent;color:@muted@;padding:7px 10px;}
+QPushButton#coreQuiet:hover {background:@raised@;color:@text@;}
+QPushButton#coreQuiet:focus {border-color:@focus@;color:@text@;}
 QPushButton#nav {text-align:left;background:transparent;border:1px solid transparent;padding:9px 10px;color:@muted@;}
 QPushButton#nav:hover {background:@raised@;color:@text@;}
 QPushButton#nav:checked {background:@raised@;border-left:2px solid @accent@;color:@accent@;font-weight:600;}
@@ -47,36 +78,44 @@ QPushButton#journey[complete="true"] {color:@success@;border-bottom:2px solid @s
 QPushButton#journey:focus {border:1px solid @focus@;}
 QPushButton#danger {color:@error@;border-color:#945F59;}
 QPushButton#danger:hover {background:#422E2F;}
-QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QDateEdit {background:@input@;border:1px solid #63827A;border-radius:5px;padding:8px;selection-background-color:@selection@;selection-color:@text@;}
+QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QDateEdit {background:@input@;border:1px solid @controlBorder@;border-radius:2px;padding:8px;selection-background-color:@selection@;selection-color:@text@;}
 QLineEdit:read-only {background:@surface@;color:@muted@;}
 QLineEdit:disabled,QComboBox:disabled {color:@disabled@;background:@surface@;}
 QComboBox::drop-down {border:0;width:24px;}
 QComboBox QAbstractItemView {background:@raised@;color:@text@;selection-background-color:@selection@;selection-color:@text@;outline:0;}
-QTableView,QTextBrowser,QListWidget,QPlainTextEdit,QTextEdit {background:@table@;alternate-background-color:@alternate@;color:@text@;border:1px solid @border@;border-radius:6px;gridline-color:@border@;selection-background-color:@selection@;selection-color:@text@;outline:0;}
+QTableView,QTextBrowser,QListWidget,QPlainTextEdit,QTextEdit {background:@table@;alternate-background-color:@alternate@;color:@text@;border:1px solid @border@;border-radius:2px;gridline-color:@border@;selection-background-color:@selection@;selection-color:@text@;outline:0;}
 QPlainTextEdit,QTextEdit {padding:6px;}
 QTableView::item {padding:6px;}
 QTableView::item:selected {background:@selection@;color:@text@;}
 QListWidget::item {padding:10px 8px;border-bottom:1px solid @border@;}
 QListWidget::item:selected {background:@selection@;color:@accent@;}
 QListWidget#sectionList {border:0;background:transparent;}
-QListWidget#sectionList::item {padding:12px 8px;border:0;border-radius:5px;}
+QListWidget#sectionList::item {padding:12px 8px;border:0;border-radius:2px;}
 QListWidget#sectionList::item:selected {background:@raised@;color:@accent@;border-left:2px solid @accent@;font-weight:600;}
-QHeaderView::section {background:@raised@;color:@muted@;padding:9px;border:0;border-bottom:1px solid @border@;font-weight:600;}
+QHeaderView::section {background:@raised@;color:@text@;padding:6px 8px;border:0;border-bottom:1px solid @border@;font-weight:600;}
 QHeaderView,QAbstractScrollArea::corner,QTableCornerButton::section {background:@raised@;}
 QTabWidget::pane {border:0;background:transparent;}
 QTabBar::tab {background:transparent;color:@muted@;padding:10px 13px;margin-right:4px;border-bottom:2px solid transparent;}
 QTabBar::tab:selected {background:@surface@;color:@accent@;border-bottom:2px solid @accent@;font-weight:600;}
 QTabBar::tab:focus {border:1px solid @focus@;}
+QTabWidget#coreSourceTabs QTabBar::tab {padding:7px 10px;}
 QTabBar#repairStageBar::tab {padding:7px 9px;}
 QScrollArea {background:transparent;border:0;}
+QScrollArea#corePageScroll {border:2px solid transparent;}
+QScrollArea#corePageScroll:focus {border-color:@focus@;}
+QTextBrowser#corePreviewPaper {background:@paper@;color:@paperText@;border:2px solid @paper@;border-radius:2px;selection-background-color:#42584c;selection-color:#ffffff;}
+QTextBrowser#corePreviewPaper:focus {border:2px solid @paperFocus@;}
+QTableView#coreSourceTable,QTableWidget#coreFieldMapping,QListWidget#coreTemplates,QListView#coreResultFiles {border:1px solid transparent;}
+QTableView#coreSourceTable:focus,QTableWidget#coreFieldMapping:focus,QListWidget#coreTemplates:focus,QListView#coreResultFiles:focus {border:1px solid @focus@;}
+QListView#coreResultFiles::item {padding:6px 8px;}
 QScrollBar:vertical {background:@rail@;width:9px;margin:0;}
-QScrollBar::handle:vertical {background:#63827A;border-radius:4px;min-height:26px;}
+QScrollBar::handle:vertical {background:@controlBorder@;border-radius:2px;min-height:26px;}
 QScrollBar:horizontal {background:@rail@;height:9px;margin:0;}
-QScrollBar::handle:horizontal {background:#63827A;border-radius:4px;min-width:26px;}
+QScrollBar::handle:horizontal {background:@controlBorder@;border-radius:2px;min-width:26px;}
 QScrollBar::add-line,QScrollBar::sub-line {width:0;height:0;}
 QScrollBar::add-page,QScrollBar::sub-page {background:none;}
-QProgressBar {border:0;background:@raised@;border-radius:4px;min-height:8px;max-height:8px;text-align:center;}
-QProgressBar::chunk {background:@accent@;border-radius:4px;}
+QProgressBar {border:0;background:@raised@;border-radius:2px;min-height:8px;max-height:8px;text-align:center;}
+QProgressBar::chunk {background:@accent@;border-radius:2px;}
 QCheckBox {spacing:8px;}
 QCheckBox::indicator,QAbstractItemView::indicator {width:16px;height:16px;border:1px solid @muted@;border-radius:3px;background:@input@;}
 QCheckBox::indicator:checked,QAbstractItemView::indicator:checked {background:@accent@;border:2px solid @success@;}
@@ -85,6 +124,13 @@ QMessageBox {background:@surface@;}
 QDialogButtonBox,QToolBar {background:transparent;border:0;}
 QTableView[compactMoney="true"]::item {padding-left:2px;padding-right:2px;}
 QGroupBox {margin-top:12px;padding:12px;}
+QCalendarWidget#docflowCalendar QTableView::item {padding:0;}
+QCalendarWidget#docflowCalendar QTableView::item:selected {background:@accent@;color:@accentText@;}
+QCalendarWidget#docflowCalendar QToolButton {min-height:26px;color:@text@;}
+QCalendarWidget#docflowCalendar QToolButton:focus {border:1px solid @focus@;}
+QCalendarWidget#docflowCalendar QToolButton#qt_calendar_prevmonth,
+QCalendarWidget#docflowCalendar QToolButton#qt_calendar_nextmonth {min-width:30px;font-size:22px;}
+QTableView[denseLedger="true"]::item {padding:3px 6px;}
 QMenu {background:@raised@;color:@text@;border:1px solid @border@;}
 QMenu::item {padding:8px 12px;}
 QMenu::item:selected {background:@selection@;}
@@ -97,20 +143,21 @@ QPushButton#modeSegment {font-size:15px;font-weight:600;padding:10px 8px;min-hei
 QPushButton#modeSegment:checked {background:@raised@;color:@accent@;border:2px solid @accent@;}
 QPushButton#modeSegment:focus {border:2px solid @focus@;}
 QPushButton#journey:checked {background:@raised@;color:@text@;border-bottom:2px solid @accent@;}
-QToolButton#detailToggle {background:@surface@;border:1px solid @border@;border-radius:5px;padding:9px;text-align:left;font-weight:600;}
+QToolButton#detailToggle {background:@surface@;border:1px solid @border@;border-radius:2px;padding:9px;text-align:left;font-weight:600;}
 QToolButton#detailToggle:checked {border-bottom:2px solid @accent@;}
 QToolButton#detailToggle:focus,QRadioButton:focus {border:1px solid @focus@;}
 QRadioButton {spacing:8px;padding:7px;border:1px solid transparent;}
-QRadioButton::indicator {width:16px;height:16px;border:1px solid @muted@;border-radius:9px;background:@input@;}
+QRadioButton::indicator {width:16px;height:16px;border:1px solid @muted@;border-radius:2px;background:@input@;}
 QRadioButton::indicator:checked {background:@accent@;border:1px solid @raised@;}
 QLabel#intakeSummary {background:@surface@;padding:10px;border-left:2px solid @accent@;}
 
 /* Scoped Stage 9 shell controls. Existing editors keep the shared widget theme. */
-QLabel#projectLocation {font-size:14px;padding:3px 6px;border-left:2px solid @border@;}
+QLabel#projectLocation {font-size:14px;font-weight:600;padding:2px 8px;border-left:2px solid @border@;}
+QPushButton#serviceProjectMenu {padding:3px 9px;min-height:21px;}
 QPushButton#compactSettings {padding:4px 10px;min-height:20px;color:@muted@;}
 QPushButton#compactSettings:focus {color:@text@;border-color:@focus@;}
 
-QFrame#journalInspectorCard {background:@surface@;border:1px solid @border@;border-top:2px solid @accent@;border-radius:8px;}
+QFrame#journalInspectorCard {background:@surface@;border:0;border-left:2px solid @accent@;border-radius:2px;}
 QLabel#journalSelectionTitle {font-size:19px;font-weight:650;}
 QLabel#journalCount {color:@muted@;}
 QLabel#journalDetail[debt="true"] {color:@error@;font-weight:600;}
@@ -120,4 +167,8 @@ QTableView#repairJournal::item:hover:!selected {background:@raised@;}
 QTableView#repairJournal::item:selected {background:@journalSelection@;color:@text@;}
 QTableView#repairJournal::item:selected:focus {border:1px solid @focus@;}
 QLabel#journalSelectedSummary {background:@raised@;color:@text@;padding:4px 8px;border-left:2px solid @accent@;}
-QFrame#journalMoney {background:@raised@;border:1px solid @border@;border-radius:6px;}
+QFrame#journalMoney {background:@raised@;border:0;border-radius:2px;}
+
+QLabel#repairNext {color:@text@;background:@surface@;border-left:2px solid @accent@;padding:6px 9px;}
+QLabel#repairReadiness {color:@muted@;}
+QLabel#repairAmount {font-size:15px;}

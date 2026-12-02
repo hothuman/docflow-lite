@@ -1,11 +1,11 @@
-"""Print families 7 and 8, independent of the SQLite schema."""
-from docx.enum.text import WD_TAB_ALIGNMENT
+"""Print families 7–9, independent of the SQLite schema."""
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.shared import Mm,Pt,RGBColor,Twips
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 
-def refine(document, *, workshop_layout=False):
+def refine(document, *, workshop_layout=False, industrial=False):
     section=document.sections[0]
     section.page_width=Mm(210);section.page_height=Mm(297)
     section.left_margin=section.right_margin=Mm(17)
@@ -37,6 +37,23 @@ def refine(document, *, workshop_layout=False):
     # A renderer may still split an oversized row; do not force page breaks.
     if workshop_layout:
         _format_workshop_details(document)
+    if industrial:
+        for heading in ('Title','Heading 1','Heading 2'):
+            font=document.styles[heading].font
+            font.bold=True
+            font.color.rgb=RGBColor(25,44,43)
+        for table in document.tables:
+            for cell in table.rows[0].cells:
+                shading=cell._tc.get_or_add_tcPr().find(qn('w:shd'))
+                if shading is not None:
+                    shading.set(qn('w:fill'),'E2ECE7')
+                for paragraph in cell.paragraphs:
+                    for run in paragraph.runs:
+                        run.bold=True
+            for row in table.rows:
+                for cell in row.cells[-2:]:
+                    for paragraph in cell.paragraphs:
+                        paragraph.alignment=WD_ALIGN_PARAGRAPH.RIGHT
 
 
 def _format_workshop_details(document):

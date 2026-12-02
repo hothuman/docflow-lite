@@ -122,8 +122,8 @@ def test_handover_warns_for_draft_and_keeps_issued_documents_immutable(journal):
     assert 'дата выдачи' in wizard.check_handover_warning.text()
     wizard.preview()
     idle(app,workspace)
-    wizard.preview_continue.click()
-    assert wizard.create_handover_warning.isVisible()
+    assert wizard.generate_button.isVisible()
+    assert wizard.check_handover_warning.isVisible()
     preview=wizard.prepared.rendered
     wizard.generate_button.click()
     idle(app,workspace)

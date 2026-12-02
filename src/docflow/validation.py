@@ -55,16 +55,16 @@ def values_for(record: Record, mapping: dict[str, str], rules: dict[str, Rule]) 
                 if not number.is_finite() or number < 0:
                     raise InvalidOperation
             except InvalidOperation:
-                issues.append(Issue(record.row_number, field, "Нужно конечное число не меньше нуля"))
+                issues.append(Issue(record.row_number, field, "Введите число не меньше 0"))
         elif rule.kind == "email":
             if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
-                issues.append(Issue(record.row_number, field, "Проверьте формат email"))
+                issues.append(Issue(record.row_number, field, "Введите адрес электронной почты в формате mail@example.org"))
         elif rule.kind == "date":
             try:
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
                     raise ValueError
                 date.fromisoformat(value)
             except ValueError:
-                issues.append(Issue(record.row_number, field, "Нужна дата ГГГГ-ММ-ДД"))
+                issues.append(Issue(record.row_number, field, "Введите дату в формате ГГГГ-ММ-ДД"))
     return context, issues
 

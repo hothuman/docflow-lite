@@ -1,11 +1,11 @@
 from PySide6.QtCore import QAbstractListModel, QAbstractTableModel, QModelIndex, Qt, QSize
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy, QTableView, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy, QTableView, QTextBrowser, QVBoxLayout
 
 from .theme import COLORS
 
 
-def icon(kind='document', color='#A7BDB5', size=24):
+def icon(kind='document', color=COLORS['muted'], size=24):
     """Small original line icons; painted at 2x for fractional Windows scaling."""
     image = QPixmap(size*2, size*2); image.fill(Qt.GlobalColor.transparent)
     p = QPainter(image); p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -13,6 +13,9 @@ def icon(kind='document', color='#A7BDB5', size=24):
     if kind in ('document', 'templates'):
         p.drawRoundedRect(6, 3, 12, 18, 2, 2)
         for y in (9, 13, 17): p.drawLine(9,y,15,y)
+    elif kind == 'calendar':
+        p.drawRoundedRect(4,5,16,16,2,2);p.drawLine(4,10,20,10)
+        p.drawLine(8,3,8,8);p.drawLine(16,3,16,8)
     elif kind == 'folder':
         p.drawRoundedRect(3,7,19,14,2,2); p.drawLine(4,7,4,4);p.drawLine(4,4,11,4);p.drawLine(11,4,14,7)
     elif kind == 'check':
@@ -60,6 +63,38 @@ def card(title, description=''):
     layout.addWidget(text(title,'section'))
     if description:layout.addWidget(text(description,'muted'))
     return widget,layout
+
+
+def section(title='', description='', *, role='coreSection'):
+    panel = QFrame()
+    panel.setObjectName(role)
+    body = QVBoxLayout(panel)
+    body.setContentsMargins(12, 10, 12, 10)
+    body.setSpacing(8)
+    if title:
+        body.addWidget(text(title, 'coreSectionTitle'))
+    if description:
+        body.addWidget(text(description, 'muted'))
+    return panel, body
+
+
+def labeled_input(layout, label, widget, *, accessible_name=None):
+    caption = text(label, 'coreControlLabel')
+    caption.setBuddy(widget)
+    widget.setAccessibleName(accessible_name or label)
+    layout.addWidget(caption)
+    layout.addWidget(widget)
+    return caption
+
+
+def paper(name):
+    view = QTextBrowser()
+    view.setObjectName('corePreviewPaper')
+    view.setOpenExternalLinks(False)
+    view.setAccessibleName(name)
+    view.setAccessibleDescription('Текстовый пример. Оформление готового DOCX проверяйте в Word.')
+    view.document().setDocumentMargin(18)
+    return view
 
 
 class DataModel(QAbstractTableModel):

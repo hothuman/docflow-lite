@@ -1,6 +1,7 @@
 """Backup and restore choices within the workshop."""
 from datetime import datetime
 from pathlib import Path
+from hashlib import sha256
 from uuid import uuid4
 
 from PySide6.QtCore import QTimer, Qt
@@ -12,7 +13,7 @@ from ...service.validation import ServiceError
 from ..flow import ActionBar
 from ..settings import preferences
 from ..theme import COLORS
-from ..widgets import card, text
+from ..widgets import labeled_input, section, text
 from .widgets import button, confirm
 
 
@@ -29,7 +30,7 @@ class BackupPage(QWidget):
         body = QWidget()
         self.scroll.setWidget(body)
         self.content = QVBoxLayout(body)
-        self.panel, self.controls = card(heading, description)
+        self.panel, self.controls = section(heading, description, role='serviceContext')
         self.add_panel(self.panel)
         self.error = text('', 'error')
         self.error.setStyleSheet(f'border: 1px solid {COLORS["error"]}; border-radius: 5px; padding: 6px;')
@@ -56,16 +57,21 @@ class CreateBackupPage(BackupPage):
         super().__init__(workspace, 'Создать резервную копию', 'Место и имя файла',
                          'Выберите, куда сохранить ZIP, и проверьте точное имя файла.')
         self.folder = workspace.backup_directory()
+        self.last_key = 'workspace/v2/backup/projects/' + sha256(str(workspace.store.root).encode()).hexdigest()
+        last = preferences().value(self.last_key, [], type=list)
+        if len(last)==3:
+            self.controls.addWidget(text(f'Последняя созданная здесь копия · {last[1]} · {last[2]} Б', 'coreMeta'))
+            self.controls.addWidget(text(str(last[0]), 'muted'))
+        else:
+            self.controls.addWidget(text('Сведений о предыдущей копии этого проекта нет.', 'muted'))
         self.folder_label = text(str(self.folder), 'muted')
         self.folder_label.setAccessibleName('Папка назначения')
         self.controls.addWidget(self.folder_label)
         actions = ActionBar()
         self.controls.addWidget(actions)
         button(actions, 'Выбрать папку назначения', self.choose_folder)
-        self.controls.addWidget(text('Имя ZIP', 'section'))
         self.filename = QLineEdit(f'DocFlow-{datetime.now():%Y%m%d-%H%M%S}.service-backup.zip')
-        self.filename.setAccessibleName('Имя резервного ZIP')
-        self.controls.addWidget(self.filename)
+        labeled_input(self.controls, 'Имя ZIP', self.filename, accessible_name='Имя резервного ZIP')
         self.target_label = text('', 'muted')
         self.controls.addWidget(self.target_label)
         self.filename.textChanged.connect(self.update_target)
@@ -73,7 +79,7 @@ class CreateBackupPage(BackupPage):
         actions = ActionBar()
         self.controls.addWidget(actions)
         self.create_button = button(actions, 'Создать ZIP', self.create, primary=True)
-        result, actions = card('Резервная копия создана')
+        result, actions = section('Резервная копия создана', role='serviceContext')
         self.result = result
         self.result_name = text('', 'section')
         actions.addWidget(self.result_name)
@@ -130,7 +136,8 @@ class CreateBackupPage(BackupPage):
             preferences().setValue('workspace/v2/backup/lastDirectory', str(self.archive.parent))
             self.result_name.setText(self.archive.name)
             size_label = f'{size:,}'.replace(',', ' ')
-            self.result_details.setText(f'{size_label} Б · {date:%d.%m.%Y %H:%M:%S}\n{self.archive.parent}')
+            preferences().setValue(self.last_key, [str(self.archive), date.strftime('%d.%m.%Y %H:%M:%S'), size_label])
+            self.result_details.setText(f'{size_label} Б · {date:%d.%m.%Y %H:%M:%S}\\n{self.archive.parent}')
             self.result_name.setToolTip(str(self.archive))
             self.result.show()
             self.panel.hide()
@@ -146,7 +153,7 @@ class CreateBackupPage(BackupPage):
 class RestoreBackupPage(BackupPage):
     def __init__(self, workspace):
         super().__init__(workspace, 'Восстановить резервную копию', '1. Проверить архив',
-                         'Сначала проверьте архив. Затем выберите место для отдельного проекта.')
+                         'Проверьте ZIP, выберите расположение новой копии и подтвердите её открытие. Исходная папка сохранится.')
         self.archive = None
         self.checked = None
         self.target = None
@@ -158,7 +165,7 @@ class RestoreBackupPage(BackupPage):
         button(bar, 'Выбрать ZIP-файл', self.choose_archive)
         self.check_button = button(bar, 'Проверить целостность', self.check, primary=True)
         self.check_button.setEnabled(False)
-        verified, steps = card('2. Выбрать место восстановления')
+        verified, steps = section('2. Выбрать место восстановления', role='serviceContext')
         self.verified = verified
         self.verification = text('', 'muted')
         self.verification.setAccessibleName('Результат проверки архива')

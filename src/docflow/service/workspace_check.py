@@ -175,7 +175,11 @@ def exercise(app, output, *, stage10=True):
         invalid.save_button.click()
         idle()
         assert inside(FieldsDialog) is invalid and invalid.error.isVisible()
-        form({'amount':str(paid),'comment':'Учебный частичный расчёт'})
+        invalid.fields['amount'].setText(str(paid))
+        invalid.fields['comment'].setPlainText('Учебный частичный расчёт')
+        confirm_action(invalid.save_button.click,False,'Учесть оплату','внутренний расчёт')
+        assert inside(FieldsDialog) is invalid and not page.snapshot['payments']
+        confirm_action(invalid.save_button.click,True,'Учесть оплату','внутренний расчёт')
         totals = page.snapshot['totals']
         assert tuple(totals[k] for k in ('total','paid','balance'))==(total*100,paid*100,85000)
         assert 'Долг' in page.finance_values['balance'].text()
@@ -194,11 +198,10 @@ def exercise(app, output, *, stage10=True):
         assert wizard.prepared and '850,00' in wizard.preview_text.toPlainText()
         assert not page.next_button.isVisible()
         viewport=page.body_scroll.viewport()
-        forward=wizard.preview_continue.mapTo(viewport,wizard.preview_continue.rect().center())
+        forward=wizard.generate_button.mapTo(viewport,wizard.generate_button.rect().center())
         assert viewport.rect().contains(forward),(forward,viewport.size())
         preview = wizard.prepared.rendered
         shot('05-document-preview')
-        wizard.preview_continue.click()
         wizard.generate_button.click()
         idle()
         [document] = store.documents()
@@ -220,7 +223,7 @@ def exercise(app, output, *, stage10=True):
         assert page.snapshot['repair']['status']==original
         handover_proof = None
         if stage10:
-            page.next_button.click()
+            page.handover_document_button.click()
             assert wizard.doc_kind.currentData()=='handover' and wizard.doc_kind.count()==8
             assert len(store.documents())==1
             wizard.check_document()
@@ -229,7 +232,6 @@ def exercise(app, output, *, stage10=True):
             assert wizard.prepared and 'Принято' in wizard.preview_text.toPlainText()
             assert 'полностью оплачено' not in wizard.preview_text.toPlainText().lower()
             bytes_at_preview = wizard.prepared.rendered
-            wizard.preview_continue.click()
             wizard.generate_button.click()
             idle()
             handover_doc = next(doc for doc in store.documents() if doc['kind']=='handover')
