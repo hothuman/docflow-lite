@@ -1549,10 +1549,15 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,
   font-size:13px;
   margin-top:7px
 }
-.download-card>p{
-  font-size:14px;
-  line-height:1.8;
-  margin-top:25px
+.release-notice{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.65;
+  margin-top:18px
+}
+.release-notice strong{
+  color:var(--text);
+  font-weight:700
 }
 .checksum{
   border-top:1px solid var(--line);
@@ -1624,22 +1629,16 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,
   line-height:1.8;
   margin-top:25px
 }
-.candidate-note{
+.update-note{
   padding:32px;
   border:1px solid #667977;
   background:#121c20;
   align-self:start
 }
-.candidate-note .tag{
-  font:700 11px var(--mono);
-  color:var(--accent);
-  display:block;
-  margin-bottom:20px
-}
-.candidate-note h3{
+.update-note h3{
   font-size:32px
 }
-.candidate-note p{
+.update-note p{
   font-size:14px;
   line-height:1.8;
   margin-top:20px
@@ -2550,10 +2549,10 @@ noscript .notice{
   .download-details>div>p{
     font-size:15px
   }
-  .candidate-note{
+  .update-note{
     padding:27px
   }
-  .candidate-note h3{
+  .update-note h3{
     font-size:29px
   }
   .source-links{

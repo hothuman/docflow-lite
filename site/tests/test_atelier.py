@@ -22,18 +22,18 @@ class Tags(HTMLParser):
 
 
 class AtelierTests(unittest.TestCase):
-    def test_source_and_default_build_keep_public_version_and_candidate_separate(self):
+    def test_source_build_keeps_production_download_and_review_screens_separate(self):
         with TemporaryDirectory() as folder:
             out=Path(folder)/'build'; info=build_site.build(out)
-            self.assertEqual(info['application_version'],'1.0.0')
-            self.assertEqual(info['review_application_version'],'1.0.1')
+            self.assertEqual(info['application_version'],'1.0.1')
+            self.assertEqual(info['review_application_version'],'2.0.0')
             page=(out/'download.html').read_text(encoding='utf-8')
             tags=Tags(page).tags
             links=[a['href'] for t,a in tags if t=='a' and 'data-release-asset' in a]
             self.assertEqual(len(links),3)
-            self.assertTrue(all('/releases/download/v1.0.0/' in link for link in links))
-            self.assertNotIn('/releases/download/v1.0.1/',page)
-            self.assertIn('Draft Release',page)
+            self.assertTrue(all('/releases/download/v1.0.1/' in link for link in links))
+            self.assertNotIn('/releases/download/v2.0.0/',page)
+            self.assertNotIn('Draft Release',page)
             self.assertIn('не имеет цифровой подписи',page)
 
     def test_approved_legal_body_is_preserved_exactly(self):
@@ -52,7 +52,7 @@ class AtelierTests(unittest.TestCase):
 
     def test_actual_screenshots_and_font_have_reproducible_provenance(self):
         proof=json.loads((ROOT/'docs/brand/ASSET_PROVENANCE.json').read_text(encoding='utf-8'))
-        self.assertEqual(proof['application_version'],'1.0.1')
+        self.assertEqual(proof['application_version'],'2.0.0')
         self.assertEqual(proof['data'],'synthetic')
         for name, item in proof['screenshots'].items():
             self.assertEqual(hashlib.sha256((ROOT/'site/dist/assets'/name).read_bytes()).hexdigest(),item['sha256'],name)
@@ -102,7 +102,7 @@ class AtelierTests(unittest.TestCase):
             tags=Tags(text).tags
             self.assertEqual(sum(t=='h1' for t,a in tags),1)
             self.assertFalse(any(t in {'form','input','textarea'} for t,a in tags))
-            if name!='download.html':
+            if name in ('index.html','service.html'):
                 self.assertIn('data-release-preview',text)
 
 

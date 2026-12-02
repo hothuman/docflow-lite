@@ -1,11 +1,53 @@
 {
-  "build_commit": "ea2ed3ad5a515ee32dce611f5bdef177141b5eb8",
-  "origin": "Original CI Portable from workflow40357372433, local native Windows self-test; only synthetic data",
-  "exe_sha256": "6722416d79aa91910734f209be132b9c5d9dd498b8c6b44cdd368ca8edb11c56",
-  "images": {
-    "core-review.png": "622922ede45c26dbbb1621e17227cbc66b76073b899c487b98cbdfae2805d2aa",
-    "service.png": "58cf73197e90702b8fd61e25d395672170283119b6dc9fb55a1752e48dd73781",
-    "service-repair.png": "16a422cebcfee5cee10ee30f08e5317dd81e0786b28b1738b8b0d6fdcff4d7eb"
-  },
-  "core_source": "QA-Native/\u0417\u0430\u043f\u0443\u0441\u043a 1/mapping.png"
+  "application_version": "2.0.0",
+  "source_commit": "ae101fd9f2ca0a07ea5452659bb5b219ad9441ca",
+  "portable_sha256": "13237a15387a3118cefcb50384bc0bdf1e20c392e5722c1c94fabe2d1a145d91",
+  "exe_sha256": "3891cdf9424906077de7ab337600f03e1d9af5d522533f3ddd552f654fa0ddf8",
+  "status": "published immutable stable release",
+  "screenshot_capture": "Native Windows smoke checks of the exact published Windows Portable. Synthetic sample data.",
+  "data": "synthetic",
+  "screenshots": {
+    "core-current.png": {
+      "source": "Core/demo-loaded.png",
+      "sha256": "b6906bf7c4bb19f285ee0bf6186f13fd3760db3005689bd43b271b566a07f516",
+      "width": 1400,
+      "height": 860,
+      "treatment": "original pixels, no retouching"
+    },
+    "core-review.png": {
+      "source": "Core/mapping.png",
+      "sha256": "486d6a19647c62c200795aad802412b1605c46a53de7e945bc1af8c0257b4ac5",
+      "width": 1400,
+      "height": 860,
+      "treatment": "original pixels, no retouching"
+    },
+    "core-result.png": {
+      "source": "Core/demo-generated.png",
+      "sha256": "157f7d7e4894d1479b88508127e02fe1ddfc7b8a9b521736d5d28196c16796f8",
+      "width": 1400,
+      "height": 860,
+      "treatment": "original pixels, no retouching"
+    },
+    "service-current.png": {
+      "source": "Service/Unified workspace/04-finance.png",
+      "sha256": "49820b85d85fdd54fa9d866128204232a0c23a597d0abd0f1b7a5bc68a94ff6f",
+      "width": 1366,
+      "height": 768,
+      "treatment": "original pixels, no retouching"
+    },
+    "service-history.png": {
+      "source": "Service/Unified workspace/08-comparison.png",
+      "sha256": "fb3ce995248f148ce2a453f1c7045e4c934d68513b4f4274d05a92ffcba3209f",
+      "width": 1366,
+      "height": 768,
+      "treatment": "original pixels, no retouching"
+    },
+    "service-documents.png": {
+      "source": "Service/Unified workspace/06-document-result.png",
+      "sha256": "3ae8778e2480fcb1543a1526a797d205baf0e4774471f383a3fedc670c5e594d",
+      "width": 1366,
+      "height": 768,
+      "treatment": "original pixels, no retouching"
+    }
+  }
 }

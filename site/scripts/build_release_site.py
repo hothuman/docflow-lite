@@ -12,10 +12,13 @@ from urllib.request import Request, urlopen
 import build_site
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"src"))
-from docflow.versioning import stage,is_prerelease
+from docflow.versioning import is_prerelease
 
 API = "https://api.github.com/repos/hothuman/docflow-lite"
 REPO = "https://github.com/hothuman/docflow-lite"
+SUPPORTED_VERSIONS = {"0.3.0a6", "1.0.0rc1", "1.0.0", "1.0.1", "2.0.0"}
+RELEASE_FILES = {"SHA256SUMS.txt", "BUILD-INFO.json", "SBOM.cdx.json"}
+FULL_RELEASE_FILES = RELEASE_FILES | {"LICENSE.txt", "README-WINDOWS.txt", "WINDOWS-CI-RESULTS.json"}
 
 
 def get_json(url):
@@ -34,11 +37,12 @@ def download_hash(url):
 
 def verify_published(manifest, fetch=get_json, hash_url=download_hash):
     version = manifest["version"]
-    release_stage=stage(version)
-    if version not in {'0.3.0a6','1.0.0rc1','1.0.0','1.0.1'}:
+    if version not in SUPPORTED_VERSIONS:
         raise ValueError('Copy needs review for a different product version')
     prerelease=is_prerelease(version)
     required = {f"DocFlow-Lite-{version}-{suffix}.zip" for suffix in ("Windows-x64-Portable", "Source", "ThirdParty-Sources")}
+    if version == "2.0.0":
+        required.update(FULL_RELEASE_FILES)
     if not required.issubset(a["name"] for a in manifest["assets"]):
         raise ValueError("Missing required distribution assets")
     tag = "v" + version
@@ -73,7 +77,7 @@ def verify_published(manifest, fetch=get_json, hash_url=download_hash):
 
 def activate(output, manifest, fetch=get_json, hash_url=download_hash):
     proof = verify_published(manifest, fetch, hash_url)  # Fail before writing anything.
-    if not {'SHA256SUMS.txt', 'BUILD-INFO.json', 'SBOM.cdx.json'}.issubset(a['name'] for a in manifest['assets']):
+    if not RELEASE_FILES.issubset(a['name'] for a in manifest['assets']):
         raise ValueError('Download page metadata must be verified before writing')
     info = build_site.build(Path(output), "https://docflow-lite.pages.dev/", index_home=False)
     version = manifest["version"]
@@ -102,22 +106,16 @@ def activate(output, manifest, fetch=get_json, hash_url=download_hash):
                 name = f'DocFlow-Lite-{version}-{suffix[1]}.zip'
             else:
                 name = file[1]
-                if name not in {'SHA256SUMS.txt', 'BUILD-INFO.json', 'SBOM.cdx.json'}:
+                if name not in RELEASE_FILES:
                     raise ValueError('Unknown release metadata marker')
             if name not in {asset['name'] for asset in manifest['assets']}:
                 raise ValueError('Linked release file was not verified: ' + name)
             return re.sub(r'href="[^"]*"', 'href="' + base + quote(name) + '"', tag)
         text = re.sub(r'<a\b[^>]* data-release-(?:asset|file)="[^"]+"[^>]*>', link, text)
-        if version == '1.0.1':
+        text = re.sub(r'<a data-release-page href="[^"]*">', '<a data-release-page href="' +
+                      REPO + '/releases/tag/' + proof['tag'] + '">', text)
+        if version == info['review_application_version']:
             text = re.sub(r'<p\b[^>]* data-release-preview[^>]*>.*?</p>', '', text, flags=re.S)
-            text = re.sub(r'<div\b[^>]* data-release-candidate[^>]*>.*?</div>',
-                          '<div class="candidate-note"><h3>Версия 1.0.1 опубликована</h3>'
-                          '<p>Перед обновлением сохраните копию проекта. Проверяйте документы на ваших шаблонах.</p></div>',
-                          text, flags=re.S)
-            text = text.replace('подготовленного кандидата 1.0.1', 'версии 1.0.1')
-            text = text.replace('подготовленного 1.0.1', 'версии 1.0.1')
-            text = text.replace('подготовленный кандидат. Публичная загрузка пока 1.0.0.', 'публичный выпуск.')
-            text = text.replace('подготовленный кандидат', 'публичный выпуск')
         return text
     for page in Path(output).glob('*.html'):
         page.write_text(render(page.read_text(encoding='utf-8')), encoding='utf-8')

@@ -1,0 +1,52 @@
+{
+  "version": "2.0.0",
+  "tag": "v2.0.0",
+  "release_target": "ae101fd9f2ca0a07ea5452659bb5b219ad9441ca",
+  "assets": [
+    {
+      "name": "BUILD-INFO.json",
+      "size": 1147,
+      "sha256": "a4b9e97a468d33ac3b5db3803bf5bd363874b6499b5f68d71892bda1090e913b"
+    },
+    {
+      "name": "DocFlow-Lite-2.0.0-Source.zip",
+      "size": 3995262,
+      "sha256": "1060ff3dd468f937af945b4b85e4b0823194a9ff368b61ecec4d4e52820322b6"
+    },
+    {
+      "name": "DocFlow-Lite-2.0.0-ThirdParty-Sources.zip",
+      "size": 73639411,
+      "sha256": "52436b65c56e5cbf56fb930c19109d47aa1ab39889ab73150a0cbf7c6cb967a0"
+    },
+    {
+      "name": "DocFlow-Lite-2.0.0-Windows-x64-Portable.zip",
+      "size": 49731209,
+      "sha256": "13237a15387a3118cefcb50384bc0bdf1e20c392e5722c1c94fabe2d1a145d91"
+    },
+    {
+      "name": "LICENSE.txt",
+      "size": 4731,
+      "sha256": "398a325092368d1cac225d54c502a7ca544b35e632c0e6ed0d6869b97513d9fa"
+    },
+    {
+      "name": "README-WINDOWS.txt",
+      "size": 10797,
+      "sha256": "e25e1469bf94ba2188a647d672e2adbb1f1024786614fe26d8fcc43670ed86c8"
+    },
+    {
+      "name": "SBOM.cdx.json",
+      "size": 8041,
+      "sha256": "30e6762c5e64e2204fe48ffde222b2c0d63159f584e7cd951fa6abeb794d69e5"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 834,
+      "sha256": "12044991e51738adc5ff909936f3789dc101ba083e0378ec3dd0805a992d14ae"
+    },
+    {
+      "name": "WINDOWS-CI-RESULTS.json",
+      "size": 84406,
+      "sha256": "cfe68f4ac83605fbad7aed7ba72c3b58eba3910f84d379a3790711f04d6ed268"
+    }
+  ]
+}
