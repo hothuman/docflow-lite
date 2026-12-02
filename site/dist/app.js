@@ -129,7 +129,9 @@ document.querySelectorAll('[data-request-workspace]').forEach(workspace => {
   }));
   window.addEventListener('hashchange', () => {
     const key = keyFromHash();
-    if (key) {
+    // A package link already reveals its panel before native navigation.
+    // Its deferred hashchange must preserve any focus the visitor moved since.
+    if (key && key !== active) {
       show(key);
       panels.get(key).focus({preventScroll: true});
     }

@@ -70,6 +70,18 @@ async function verify({page,context,base,name,width,output,results}) {
   results.push({scenario:'package_clipboard_success_denied_unavailable_and_stale_response',page:name,width,passed:true});
  }
  results.push({scenario:'package_email_hash_reload_back_no_collection',page:name,width,passed:true});
+ if(name==='service.html'&&width===620){
+  const keptFocus=await page.evaluate(()=>new Promise(resolve=>{
+   const options=document.querySelector('[data-request-workspace]');
+   const selected=options.querySelector('[data-select-request="one"]');
+   const next=options.querySelector('[data-select-request="bundle"]');
+   window.addEventListener('hashchange',()=>resolve(document.activeElement===next),{once:true});
+   selected.click();
+   next.focus({preventScroll:true});
+  }));
+  assert(keptFocus,'Native hashchange must not take focus from the following package choice');
+  results.push({scenario:'package_hashchange_preserves_following_focus',page:name,width,passed:true});
+ }
  // Restore a cold page and native APIs before existing demo/gallery/Axe QA.
  await page.goto(base+'/'+name);await page.evaluate(()=>document.fonts.ready);
 }
