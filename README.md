@@ -2,7 +2,7 @@
 
 <img src="docs/assets/repository-cover.png" alt="DocFlow — документы и история ремонта на вашем компьютере" width="100%">
 
-[Скачать для Windows](https://github.com/hothuman/docflow-lite/releases/download/v1.0.1/DocFlow-Lite-1.0.1-Windows-x64-Portable.zip) · [Сайт](https://docflow-lite.pages.dev/) · [Начать работу](docs/service/28_QUICK_START.md) · [Документация](docs/README.md)
+[Скачать опубликованную 1.0.1 для Windows](https://github.com/hothuman/docflow-lite/releases/download/v1.0.1/DocFlow-Lite-1.0.1-Windows-x64-Portable.zip) · [Сайт](https://docflow-lite.pages.dev/) · [Начать работу](docs/service/28_QUICK_START.md) · [Документация](docs/README.md)
 
 [![Проверки приложения](https://github.com/hothuman/docflow-lite/actions/workflows/windows-release.yml/badge.svg?branch=main)](https://github.com/hothuman/docflow-lite/actions/workflows/windows-release.yml)
 [![Проверки сайта](https://github.com/hothuman/docflow-lite/actions/workflows/website-v2.yml/badge.svg?branch=main)](https://github.com/hothuman/docflow-lite/actions/workflows/website-v2.yml)
@@ -15,7 +15,7 @@
 
 **[1.0.1 опубликована](https://github.com/hothuman/docflow-lite/releases/tag/v1.0.1) — стабильный выпуск.** Программа бесплатна для личной и деловой работы по [условиям использования](LICENSE.txt). Индивидуальная настройка — отдельная услуга. Один оператор, локальные данные, без аккаунта и телеметрии.
 
-В версии **1.0.1** обновлены рабочие процессы Core и Service, импорт и восстановление проектов. [Что изменилось](docs/release-v1.0.1.md) · [Переход с 1.0.0 и откат](docs/UPDATE.md).
+**Эта ветка содержит DocFlow Lite 2.0.0.** В версии обновлены рабочие маршруты Core и Мастерской. Встроенный отчёт показывает причины пропуска строк, а перенос из сметы предупреждает о совпадении с записанными работами. Публичная загрузка 2.0.0 появится после решения владельца. [Что изменилось в 2.0.0](docs/release-v2.0.0.md) · [Переход на 2.0.0 и откат](docs/release/UPDATE-2.0.md).
 
 ## Выберите задачу
 
@@ -42,11 +42,11 @@
 3. Распакуйте весь ZIP. Папка _internal должна оставаться рядом с DocFlow-Lite.exe. Перед запуском ознакомьтесь с LICENSE.txt.
 4. Начните со встроенного Core-демо либо отдельного Service-демопроекта. Не используйте реальные клиентские данные для знакомства.
 
-Windows 10 1809+ / 11 x64. Python пользователю Portable не нужен. EXE не подписан; отсутствие предупреждений SmartScreen не гарантируется.
+Windows x64. В 2.0.0 нативный запуск проверяется на Windows 11 и в Windows CI. Проверка Windows 10 указана отдельно в отчёте. Python пользователю Portable не нужен. EXE не подписан; отсутствие предупреждений SmartScreen не гарантируется.
 
 Демо Core: **4 DOCX, 2 обработанные и 1 пропущенная запись**. Ошибка намеренная. Предпросмотр текстовый; вёрстку результата проверяйте в Word/LibreOffice.
 
-[Руководство](docs/USER_GUIDE.md) · [Обновление и откат](docs/UPDATE.md) · [Решение проблем](docs/TROUBLESHOOTING.md)
+[Руководство](docs/USER_GUIDE.md) · [Обновление 2.0.0 и откат](docs/release/UPDATE-2.0.md) · [Обновление 1.0.1](docs/UPDATE.md) · [Решение проблем](docs/TROUBLESHOOTING.md)
 
 ## Перед обновлением
 
