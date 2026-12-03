@@ -1,6 +1,6 @@
 # Выпуск DocFlow
 
-Публичная версия — неизменяемый [стабильный выпуск 1.0.1](https://github.com/hothuman/docflow-lite/releases/tag/v1.0.1) из коммита `e1b1df1c1f38fd9be04e608886fda7e6d63b64f5`. [Сайт](https://docflow-lite.pages.dev/) предлагает 1.0.1. Предыдущий [выпуск 1.0.0](release/V1_PUBLISHED.md) и [процесс a6](release/HISTORICAL_A6_RELEASE_PROCESS.md) сохранены как история.
+Публичная версия — неизменяемый [стабильный выпуск 2.0.0](https://github.com/hothuman/docflow-lite/releases/tag/v2.0.0) из коммита `ae101fd9f2ca0a07ea5452659bb5b219ad9441ca`. [Выпуск 1.0.1](https://github.com/hothuman/docflow-lite/releases/tag/v1.0.1) сохранён для отката. Публикация сайта выполняется отдельно, после утверждения проверенной сборки. Предыдущий [выпуск 1.0.0](release/V1_PUBLISHED.md) и [процесс a6](release/HISTORICAL_A6_RELEASE_PROCESS.md) сохранены как история.
 
 ## Обязательные ворота
 

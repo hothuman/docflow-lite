@@ -68,7 +68,7 @@ def verify(base, expected_pdf=None, expected_demo=None, release_manifest=None):
     if expected_demo is not None:
         paths.append('assets/DocFlow-Lite-Demo.zip')
     if release_manifest is not None:
-        paths += ['service.html','software.html','build-info.json']
+        paths += ['service.html','software.html','download.html','docs.html','build-info.json']
     for path in paths:
         try:
             responses[path], bodies[path] = get(urljoin(home, path))
@@ -82,7 +82,7 @@ def verify(base, expected_pdf=None, expected_demo=None, release_manifest=None):
         r = responses[path]
         check('HTTPS '+path, urlsplit(r['final_url']).scheme == 'https')
         check('HTTP status '+path, r['status'] == (404 if path.startswith('__docflow_') else 200))
-        if path in ('', 'privacy.html', 'terms.html', 'service.html', 'software.html') or path.startswith('__docflow_'):
+        if path in ('', 'privacy.html', 'terms.html', 'service.html', 'software.html', 'download.html', 'docs.html') or path.startswith('__docflow_'):
             h = {k.lower():v for k,v in r['headers'].items()}
             csp = {part.strip() for part in h.get('content-security-policy','').split(';')}
             check('CSP disabled data submission '+path,
@@ -135,7 +135,14 @@ def verify(base, expected_pdf=None, expected_demo=None, release_manifest=None):
         check('deployed collection remains disabled',info.get('lead_collection_enabled') is False)
         name='DocFlow-Lite-'+release_manifest['version']+'-Windows-x64-Portable.zip'
         url='https://github.com/hothuman/docflow-lite/releases/download/'+release_manifest['tag']+'/'+name
-        check('deployed Windows link matches verified asset',url.encode() in bodies.get('',b''))
+        download = Page(bodies.get('download.html', b''))
+        windows_links = [attrs.get('href') for tag,attrs in download.tags
+                         if tag=='a' and attrs.get('data-release-asset')=='Windows-x64-Portable']
+        check('deployed Windows link matches verified asset',windows_links == [url])
+        portable = next((asset for asset in release_manifest['assets'] if asset['name']==name), {})
+        check('deployed Portable SHA256 matches verified asset',
+              portable.get('sha256','').encode() in bodies.get('download.html', b'')
+              and bool(portable.get('sha256')))
     return {'checked_at_utc':datetime.now(timezone.utc).isoformat(), 'public_url':home,
             'expected_pdf_sha256':expected_hash, 'expected_demo_sha256':expected_demo_hash,
             'all_checks_passed':all(c['passed'] for c in checks),

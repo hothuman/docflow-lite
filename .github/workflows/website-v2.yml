@@ -38,7 +38,7 @@ jobs:
           DOCFLOW_SITE_QA_OUTPUT: artifacts/website-source
       - name: Build and check future published layout fixture (NEVER DEPLOY)
         run: |
-          python3 site/tests/prepare_browser_release_fixture.py --version 1.0.1
+          python3 site/tests/prepare_browser_release_fixture.py --version 2.0.0
           node site/tests/browser_check.cjs
         env:
           DOCFLOW_SITE_QA_OUTPUT: artifacts/website-activated

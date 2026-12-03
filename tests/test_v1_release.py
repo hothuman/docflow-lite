@@ -53,14 +53,15 @@ def test_sbom_uses_actual_notices_and_exact_source_target(tmp_path):
     with pytest.raises(ValueError,match='absent'):generate(tmp_path,'1.0.0rc1','a'*40)
 
 
-@pytest.mark.parametrize('version,prerelease',[('1.0.0rc1',True),('1.0.0',False),('1.0.1',False)])
+@pytest.mark.parametrize('version,prerelease',[('1.0.0rc1',True),('1.0.0',False),('1.0.1',False),('2.0.0',False)])
 def test_site_activation_checks_exact_stage_and_immutable_published_bytes(tmp_path,version,prerelease):
     sys.path.insert(0,str(ROOT/'site/scripts'))
     import build_release_site as site
     sha='a'*40
     assets=[{'name':f'DocFlow-Lite-{version}-{suffix}.zip','sha256':'b'*64,'size':123}
             for suffix in ('Windows-x64-Portable','Source','ThirdParty-Sources')]
-    assets += [{'name':name,'sha256':'b'*64,'size':123} for name in ('SHA256SUMS.txt','BUILD-INFO.json','SBOM.cdx.json')]
+    files = site.FULL_RELEASE_FILES if version == '2.0.0' else site.RELEASE_FILES
+    assets += [{'name':name,'sha256':'b'*64,'size':123} for name in sorted(files)]
     manifest={'version':version,'tag':'v'+version,'release_target':sha,'assets':assets}
     release={'tag_name':'v'+version,'draft':False,'prerelease':prerelease,'immutable':True,'published_at':'2026-10-26T00:00:00Z',
              'assets':[{**a,'state':'uploaded','browser_download_url':site.REPO+'/releases/download/v'+version+'/'+a['name']} for a in assets]}
@@ -92,8 +93,10 @@ def test_site_activation_checks_exact_stage_and_immutable_published_bytes(tmp_pa
     assert all('\\' not in name for name in info['file_sha256'])
     assert not info['lead_collection_enabled'] and not info['indexing_enabled']
     home=(tmp_path/'verified/index.html').read_text(encoding='utf-8')
-    if version=='1.0.1':
-        assert 'data-release-preview' not in home and 'data-release-candidate' not in text
-        assert '/releases/download/v1.0.0/' not in text
+    if version=='2.0.0':
+        assert 'data-release-preview' not in home
+        assert '/releases/download/v1.0.1/' not in text
+        assert 'data-release-page href="'+site.REPO+'/releases/tag/v2.0.0"' in text
+        assert info['release_verification']['assets_verified']==9
     else:
         assert 'data-release-preview' in home

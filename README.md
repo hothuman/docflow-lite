@@ -2,7 +2,7 @@
 
 <img src="docs/assets/repository-cover.png" alt="DocFlow — документы и история ремонта на вашем компьютере" width="100%">
 
-[Скачать опубликованную 1.0.1 для Windows](https://github.com/hothuman/docflow-lite/releases/download/v1.0.1/DocFlow-Lite-1.0.1-Windows-x64-Portable.zip) · [Сайт](https://docflow-lite.pages.dev/) · [Начать работу](docs/service/28_QUICK_START.md) · [Документация](docs/README.md)
+[Скачать 2.0.0 для Windows](https://github.com/hothuman/docflow-lite/releases/download/v2.0.0/DocFlow-Lite-2.0.0-Windows-x64-Portable.zip) · [Сайт](https://docflow-lite.pages.dev/) · [Начать работу](docs/service/28_QUICK_START.md) · [Документация](docs/README.md)
 
 [![Проверки приложения](https://github.com/hothuman/docflow-lite/actions/workflows/windows-release.yml/badge.svg?branch=main)](https://github.com/hothuman/docflow-lite/actions/workflows/windows-release.yml)
 [![Проверки сайта](https://github.com/hothuman/docflow-lite/actions/workflows/website-v2.yml/badge.svg?branch=main)](https://github.com/hothuman/docflow-lite/actions/workflows/website-v2.yml)
@@ -13,9 +13,9 @@
 
 Локальное приложение для повторяющейся работы с документами и историей ремонта. **Core** создаёт DOCX из XLSX/CSV и ваших шаблонов. **Service** ведёт клиентов, аппараты, отдельные обращения, сметы и документы в проекте SQLite.
 
-**[1.0.1 опубликована](https://github.com/hothuman/docflow-lite/releases/tag/v1.0.1) — стабильный выпуск.** Программа бесплатна для личной и деловой работы по [условиям использования](LICENSE.txt). Индивидуальная настройка — отдельная услуга. Один оператор, локальные данные, без аккаунта и телеметрии.
+**[2.0.0](https://github.com/hothuman/docflow-lite/releases/tag/v2.0.0) — стабильный выпуск.** Программа бесплатна для личной и деловой работы по [условиям использования](LICENSE.txt). Индивидуальная настройка — отдельная услуга. Один оператор, локальные данные, без аккаунта и телеметрии.
 
-**Эта ветка содержит DocFlow Lite 2.0.0.** В версии обновлены рабочие маршруты Core и Мастерской. Встроенный отчёт показывает причины пропуска строк, а перенос из сметы предупреждает о совпадении с записанными работами. Публичная загрузка 2.0.0 появится после решения владельца. [Что изменилось в 2.0.0](docs/release-v2.0.0.md) · [Переход на 2.0.0 и откат](docs/release/UPDATE-2.0.md).
+В 2.0.0 обновлены рабочие маршруты «Документы» и «Мастерская». Встроенный отчёт показывает причины пропуска строк, а перенос из сметы предупреждает о совпадении с записанными работами. [Что изменилось в 2.0.0](docs/release-v2.0.0.md) · [Переход на 2.0.0 и откат](docs/release/UPDATE-2.0.md).
 
 ## Выберите задачу
 
@@ -31,7 +31,7 @@
 <details>
 <summary>Посмотреть Service</summary>
 
-<img src="site/dist/assets/service.png" alt="Настоящий обзор Service на вымышленных данных" width="100%">
+<img src="site/dist/assets/service-current.png" alt="Карточка учебного ремонта в Мастерской DocFlow 2.0.0" width="100%">
 
 </details>
 

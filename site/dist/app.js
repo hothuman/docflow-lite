@@ -67,8 +67,7 @@ document.querySelectorAll('.showcase-section').forEach(section => {
   section.querySelectorAll('[data-screen-src]').forEach(button => {
     button.addEventListener('click', () => {
       image.src = button.dataset.screenSrc;
-      const stage = document.body.dataset.publicVersion === '1.0.1' ? 'версии' : 'кандидата';
-      image.alt = button.dataset.screenLabel + ' · реальный экран ' + stage + ' 1.0.1 на учебных данных';
+      image.alt = button.dataset.screenLabel + ' · экран DocFlow ' + section.dataset.screenVersion + ' на учебных данных';
       caption.textContent = button.dataset.screenLabel;
       section.querySelectorAll('[data-screen-src]').forEach(tab => {
         tab.setAttribute('aria-pressed', String(tab === button));
@@ -130,7 +129,9 @@ document.querySelectorAll('[data-request-workspace]').forEach(workspace => {
   }));
   window.addEventListener('hashchange', () => {
     const key = keyFromHash();
-    if (key) {
+    // A package link already reveals its panel before native navigation.
+    // Its deferred hashchange must preserve any focus the visitor moved since.
+    if (key && key !== active) {
       show(key);
       panels.get(key).focus({preventScroll: true});
     }

@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const AxeBuilder=require('@axe-core/playwright').default;
 const commercial=require('./commercial_browser.cjs');
 const fs=require('node:fs/promises');const path=require('node:path');const http=require('node:http');const crypto=require('node:crypto');const assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../build');const publicBase=process.env.DOCFLOW_PUBLIC_BASE_URL;
+const root=process.env.DOCFLOW_SITE_BUILD?path.resolve(process.env.DOCFLOW_SITE_BUILD):path.resolve(__dirname,'../build');const publicBase=process.env.DOCFLOW_PUBLIC_BASE_URL;
 if(publicBase){const u=new URL(publicBase);assert.equal(u.protocol,'https:');assert.equal(u.hostname,'docflow-lite.pages.dev');assert.equal(u.pathname,'/');assert.equal(u.search,'');assert.equal(u.hash,'');}
 const output=process.env.DOCFLOW_SITE_QA_OUTPUT?path.resolve(process.env.DOCFLOW_SITE_QA_OUTPUT):path.resolve(__dirname,publicBase?'../../artifacts/website-public':'../../artifacts/website');
 const widths=[320,360,390,620,680,681,768,860,861,1000,1001,1024,1280,1440,1920];
@@ -65,7 +65,7 @@ const widths=[320,360,390,620,680,681,768,860,861,1000,1001,1024,1280,1440,1920]
     const tabs=page.locator('[data-screen-src]');
     for(const tab of await tabs.all()){
      await tab.focus();await page.keyboard.press('Enter');
-     const image=page.locator('.showcase-image');assert.equal(await image.getAttribute('src'),await tab.getAttribute('data-screen-src'));assert.match(await image.getAttribute('alt'),/1.0.1/);
+     const image=page.locator('.showcase-image');assert.equal(await image.getAttribute('src'),await tab.getAttribute('data-screen-src'));assert((await image.getAttribute('alt')).includes(await page.locator('[data-screen-version]').getAttribute('data-screen-version')));
      assert.equal(await tab.getAttribute('aria-pressed'),'true');
     }
     await tabs.first().click();

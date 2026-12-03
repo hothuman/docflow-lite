@@ -1,33 +1,50 @@
 {
-  "application_version": "1.0.1",
-  "source_commit": "e1b1df1c1f38fd9be04e608886fda7e6d63b64f5",
-  "portable_sha256": "c61cbe6b076d8f0ee11a2a19e82fe6fe40b1e0b4f6a514fb46ed7f0b27d6eac5",
-  "status": "draft candidate, not public release",
+  "application_version": "2.0.0",
+  "source_commit": "ae101fd9f2ca0a07ea5452659bb5b219ad9441ca",
+  "portable_sha256": "13237a15387a3118cefcb50384bc0bdf1e20c392e5722c1c94fabe2d1a145d91",
+  "status": "published immutable stable release",
   "data": "synthetic",
   "screenshots": {
     "core-current.png": {
-      "source": "Запуск 1/demo-loaded.png",
-      "sha256": "73148198557f1e8b79f1fad400b8cf58af391fc8c440f32355f25decda819596",
+      "source": "Core/demo-loaded.png",
+      "sha256": "b6906bf7c4bb19f285ee0bf6186f13fd3760db3005689bd43b271b566a07f516",
+      "width": 1400,
+      "height": 860,
+      "treatment": "original pixels, no retouching"
+    },
+    "core-review.png": {
+      "source": "Core/mapping.png",
+      "sha256": "486d6a19647c62c200795aad802412b1605c46a53de7e945bc1af8c0257b4ac5",
+      "width": 1400,
+      "height": 860,
       "treatment": "original pixels, no retouching"
     },
     "core-result.png": {
-      "source": "Запуск 1/demo-generated.png",
-      "sha256": "af7efd0d897a07bce57273e392e5e875bc5d4825d11eb9f5ff1dfc79348d8187",
+      "source": "Core/demo-generated.png",
+      "sha256": "157f7d7e4894d1479b88508127e02fe1ddfc7b8a9b521736d5d28196c16796f8",
+      "width": 1400,
+      "height": 860,
       "treatment": "original pixels, no retouching"
     },
     "service-current.png": {
-      "source": "Service с пробелами/Unified workspace/04-finance.png",
-      "sha256": "d44d1d1732b6caa96fe439d713ac79999e46251fe652b5adffdd15e9299b8487",
+      "source": "Service/Unified workspace/04-finance.png",
+      "sha256": "49820b85d85fdd54fa9d866128204232a0c23a597d0abd0f1b7a5bc68a94ff6f",
+      "width": 1366,
+      "height": 768,
       "treatment": "original pixels, no retouching"
     },
     "service-history.png": {
-      "source": "Service с пробелами/Unified workspace/08-comparison.png",
-      "sha256": "c2c581c1f337a2faa8b906440ef95f79ea893d2c66f23f9e666335b1f164efde",
+      "source": "Service/Unified workspace/08-comparison.png",
+      "sha256": "fb3ce995248f148ce2a453f1c7045e4c934d68513b4f4274d05a92ffcba3209f",
+      "width": 1366,
+      "height": 768,
       "treatment": "original pixels, no retouching"
     },
     "service-documents.png": {
-      "source": "Service с пробелами/Unified workspace/06-document-result.png",
-      "sha256": "1ad70199034a0ba4cb1db28f1a3459c1c79fe13f7d07d6a424718f9cf9187707",
+      "source": "Service/Unified workspace/06-document-result.png",
+      "sha256": "3ae8778e2480fcb1543a1526a797d205baf0e4774471f383a3fedc670c5e594d",
+      "width": 1366,
+      "height": 768,
       "treatment": "original pixels, no retouching"
     }
   },
@@ -52,14 +69,14 @@
   "brand_files": {
     "site/dist/assets/icon.svg": "4d1704b64de47557bcf87dfb048813102d6692d5262340827fffe86e0f70bb46",
     "site/dist/assets/icons.svg": "e0cee21c30247c2a103463a7110103f0ec2bf3feae60f0d40ffb21fb0fc7fe17",
-    "site/dist/assets/social-card.png": "1e76b3312dedddc838de81b1a231ebfc1b3a7cf42e15c9bbf3d14840d7089d0b",
-    "site/dist/assets/social-card.svg": "c98a7c51c43ac6b8bd8f65c87ef3afdfadb502123ba9794f5d5c5eea6c943740",
+    "site/dist/assets/social-card.png": "419b89e35cd204004ec69ecb2a16b1fbe450c274f6b99a615f8cc81972d5f2fc",
+    "site/dist/assets/social-card.svg": "975f669c14addf3ae3ac547bc146a1575731d518c5ba640b7a90140c6a8f7782",
     "site/dist/favicon.ico": "87d71ec6d893e38bd4ef27325229e4456a2cf8a76756972cea1d235c6d33a8ae"
   },
   "generated_cover": {
     "editable_source": "docs/brand/SOCIAL_PREVIEW.html",
     "exporter": "site/scripts/build_brand_preview.cjs",
-    "treatment": "Industrial Contrast HTML/CSS in Windows Edge; genuine 1.0.1 screenshot plus a labelled document illustration",
+    "treatment": "Industrial Contrast HTML/CSS in Windows Edge; original 2.0.0 screenshot and a labelled document illustration",
     "svg": "SVG retains exact embedded PNG bytes of core-current.png; no retouching"
   },
   "design_reference": {
@@ -101,5 +118,7 @@
         ]
       }
     }
-  }
+  },
+  "exe_sha256": "3891cdf9424906077de7ab337600f03e1d9af5d522533f3ddd552f654fa0ddf8",
+  "screenshot_capture": "Native Windows smoke checks of the exact published Windows Portable. Synthetic sample data."
 }

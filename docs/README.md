@@ -1,6 +1,6 @@
 # Документация DocFlow
 
-Core создаёт DOCX из таблиц. Service ведёт локальную историю оборудования и ремонтов. Публичная стабильная версия — [1.0.1](https://github.com/hothuman/docflow-lite/releases/tag/v1.0.1). [Примечания к выпуску](release-v1.0.1.md) · [Переход с 1.0.0](UPDATE.md). Для 2.0.0 подготовлены [примечания](release-v2.0.0.md), [переход и откат](release/UPDATE-2.0.md) и [результаты ручной приёмки RC4](release/2.0.0-OWNER-ACCEPTANCE.md). Исторические RC/alpha-отчёты относятся к своим сборкам.
+Core создаёт DOCX из таблиц. Service ведёт локальную историю оборудования и ремонтов. Публичная стабильная версия — [2.0.0](https://github.com/hothuman/docflow-lite/releases/tag/v2.0.0). [Примечания к выпуску](release-v2.0.0.md) · [Переход и откат](release/UPDATE-2.0.md) · [Ручная приёмка RC4](release/2.0.0-OWNER-ACCEPTANCE.md). Исторические RC/alpha-отчёты относятся к своим сборкам.
 
 ## Пользователю
 
